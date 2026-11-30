@@ -31,7 +31,7 @@ Examples of unacceptable behavior:
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be reported privately
 to the maintainer through
-[GitHub Security Advisories](https://github.com/AnayDhawan/oss-launch/security/advisories/new)
+[GitHub Security Advisories](https://github.com/CreativesLibrary/oss-launch/security/advisories/new)
 or a direct message. All complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution

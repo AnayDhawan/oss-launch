@@ -40,7 +40,7 @@ regardless, since it needs nothing but a shell and a file read.
 
 ### Claude Code
 ```bash
-git clone https://github.com/AnayDhawan/oss-launch.git ~/.claude/skills/oss-launch
+git clone https://github.com/CreativesLibrary/oss-launch.git ~/.claude/skills/oss-launch
 ```
 Auto-discovered from `SKILL.md`'s `description` frontmatter. Invoke with `/oss-launch`
 inside any repo you want to open source. (Or copy `dist/.claude/skills/oss-launch/`
@@ -100,7 +100,7 @@ every session, drop the `read:` entry from `.aider.conf.yml` and pass
 
 ### Any other agent with shell + file access (plain chat, and anything not listed above)
 ```bash
-git clone https://github.com/AnayDhawan/oss-launch.git
+git clone https://github.com/CreativesLibrary/oss-launch.git
 ```
 Then open a session in the target repo and say:
 

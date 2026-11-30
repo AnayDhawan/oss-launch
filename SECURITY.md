@@ -12,7 +12,7 @@ running it, as you would any tooling.
 ## Reporting a vulnerability
 
 Report privately through
-[GitHub Security Advisories](https://github.com/AnayDhawan/oss-launch/security/advisories/new).
+[GitHub Security Advisories](https://github.com/CreativesLibrary/oss-launch/security/advisories/new).
 Do not open a public issue for a security report.
 
 Expect an acknowledgement within 7 days. Please include steps to reproduce and the affected

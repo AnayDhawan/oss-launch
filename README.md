@@ -3,8 +3,8 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![Agent harness skill](https://img.shields.io/badge/agent%20harness-skill-8A63D2)](https://docs.claude.com/en/docs/claude-code)
 [![Status: v1.1.0](https://img.shields.io/badge/status-v1.1.0-success)](CHANGELOG.md)
-[![GitHub stars](https://img.shields.io/github/stars/AnayDhawan/oss-launch?style=social)](https://github.com/AnayDhawan/oss-launch/stargazers)
-![Last commit](https://img.shields.io/github/last-commit/AnayDhawan/oss-launch)
+[![GitHub stars](https://img.shields.io/github/stars/CreativesLibrary/oss-launch?style=social)](https://github.com/CreativesLibrary/oss-launch/stargazers)
+![Last commit](https://img.shields.io/github/last-commit/CreativesLibrary/oss-launch)
 
 **Take a repo open source the right way.** Run `/oss-launch` and it scans your repo, asks
 only what it cannot infer, then generates a tailored open-source file collection: README,
@@ -36,7 +36,7 @@ bash script, so on Windows use Git Bash or WSL; `cmd.exe` and PowerShell cannot 
 This is a skill for agent harnesses. For Claude Code, install it where the harness discovers skills:
 
 ```bash
-git clone https://github.com/AnayDhawan/oss-launch.git ~/.claude/skills/oss-launch
+git clone https://github.com/CreativesLibrary/oss-launch.git ~/.claude/skills/oss-launch
 ```
 
 Then, inside any repository you want to open source:
@@ -107,7 +107,7 @@ and so on) describe oss-launch itself.
 Contributions are mostly new/updated templates and script fixes - see
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). Found a
 vulnerability? Report it privately per [SECURITY.md](SECURITY.md), not as a public issue.
-Roadmap lives in the [open issues](https://github.com/AnayDhawan/oss-launch/issues).
+Roadmap lives in the [open issues](https://github.com/CreativesLibrary/oss-launch/issues).
 
 ## License
 
