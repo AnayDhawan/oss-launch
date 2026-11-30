@@ -43,7 +43,9 @@ fi
 detect_type() {
   case "$(detect_stack .)" in
     node)   echo "npm" ;;
-    python) echo "python" ;;
+    # requirements.txt/setup.py/setup.cfg identify Python for scaffolding, but only
+    # pyproject.toml has a version field that release.sh can safely update.
+    python) [ -f pyproject.toml ] && echo "python" || echo "none" ;;
     rust)   echo "rust" ;;
     *)      echo "none" ;;
   esac

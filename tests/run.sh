@@ -390,6 +390,36 @@ e2e_check "release commit created" test "$(git -C "$E2E" log -1 --format=%s)" = 
 e2e_check "local tag v1.3.0 exists" git -C "$E2E" rev-parse -q --verify refs/tags/v1.3.0
 e2e_check "working tree clean after release" test -z "$(git -C "$E2E" status --porcelain)"
 
+# A Python repo identified only by requirements.txt must remain tag-only: there is no
+# pyproject.toml version field for release.sh to read or update.
+PY_REQ_ONLY="$TMP/release-requirements-only"
+mkdir -p "$PY_REQ_ONLY"
+printf 'requests==2.32.0\n' > "$PY_REQ_ONLY/requirements.txt"
+cat > "$PY_REQ_ONLY/CHANGELOG.md" <<'EOF2'
+# Changelog
+
+## [1.0.0] - 2026-01-01
+
+### Added
+- Initial release.
+EOF2
+(
+  cd "$PY_REQ_ONLY"
+  git init -q
+  git config user.email "test@example.com"
+  git config user.name "Test"
+  git config commit.gpgsign false
+  git config tag.gpgsign false
+  git add -A && git commit -q -m "initial"
+)
+REQ_ONLY_OUT="$(cd "$PY_REQ_ONLY" && printf 'y\nn\n' | bash "$ROOT/scripts/release.sh" patch 2>&1)"
+if grep -Fq "tag-only mode" <<<"$REQ_ONLY_OUT"; then
+  echo "  PASS  requirements-only Python repo uses tag-only release mode"
+else
+  echo "  FAIL  requirements-only Python repo did not use tag-only mode"
+  FAILURES=$((FAILURES + 1))
+fi
+
 # --- detection: scripts/lib/detect-stack.sh against tests/fixtures/ --------------------
 echo ""
 echo "── detect-stack.sh detection ──"
