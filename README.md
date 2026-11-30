@@ -69,6 +69,8 @@ instead of an agent Q&A round, so it works in plain CI or a terminal with no age
 ```bash
 cp templates/oss-launch.config.example oss-launch.config   # fill in AUTHOR, SECURITY_EMAIL, TAGLINE
 bash scripts/apply.sh /path/to/your/repo --config oss-launch.config
+# Preview rendered templates without writing anything:
+bash scripts/apply.sh /path/to/your/repo --config oss-launch.config --diff
 ```
 
 It never overwrites an existing file, and skips README.md generation (prose is an agent-only

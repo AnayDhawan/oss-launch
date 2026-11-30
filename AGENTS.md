@@ -115,6 +115,7 @@ read/write, which every agent harness provides.
 ```bash
 bash scripts/audit.sh .                                   # gap checklist, no agent needed
 bash scripts/apply.sh . --config oss-launch.config         # full scaffold, no agent needed
+bash scripts/apply.sh . --config oss-launch.config --diff  # preview without writing
 ```
 `audit.sh` alone tells you what OSS files are missing. `apply.sh` runs the actual
 generation step (`SKILL.md` step 3: filling `templates/` with the repo's real name,
