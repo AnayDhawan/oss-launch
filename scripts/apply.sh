@@ -6,10 +6,10 @@
 # Usage:
 #   bash scripts/apply.sh <target-dir> [--config <file>] [--diff]
 #
-# Never overwrites an existing file (see "Don't-overwrite protocol" in generate.md) --
-# headless mode has no one to show a diff to, so the safe default is skip + report,
-# not clobber. README.md prose generation is an agent-only step (see generate.md's
-# mode split); apply.sh does not fabricate marketing copy, and reports it as manual.
+# Never overwrites an existing file (see "Don't-overwrite protocol" in generate.md). Use
+# --diff for a read-only preview of rendered templates before deciding what to add.
+# README.md prose generation is an agent-only step (see generate.md's mode split);
+# apply.sh does not fabricate marketing copy, and reports it as manual.
 #
 # shellcheck disable=SC2034  # several vars below are consumed by fill() in
 # scripts/lib/fill-templates.sh, which shellcheck can't statically resolve through
@@ -289,7 +289,7 @@ MANUAL+=("Labels: run 'bash scripts/setup-labels.sh ${OWNER}/${REPO}' -- .github
 # error. This is the only loop that touches the target repo; every path in CREATED
 # already rendered successfully once, so this is data movement, not generation. ---
 if [ "$DIFF_MODE" = true ]; then
-  CREATED=()
+  : # keep CREATED for the "Would create" summary, but do not copy staged files
 else
   for rel in "${CREATED[@]}"; do
     mkdir -p "$DIR/$(dirname "$rel")"
@@ -305,7 +305,11 @@ DETECTED="stack: $STACK"
 
 echo ""
 echo "── apply.sh summary ($DETECTED) ──"
-echo "Created (${#CREATED[@]}): ${CREATED[*]:-none}"
+if [ "$DIFF_MODE" = true ]; then
+  echo "Would create (${#CREATED[@]}): ${CREATED[*]:-none}"
+else
+  echo "Created (${#CREATED[@]}): ${CREATED[*]:-none}"
+fi
 echo "Skipped, already existed (${#SKIPPED[@]}): ${SKIPPED[*]:-none}"
 [ ${#MANUAL[@]} -gt 0 ] && printf 'Manual TODO: %s\n' "${MANUAL[@]}"
 
