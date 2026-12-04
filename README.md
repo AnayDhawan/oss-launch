@@ -12,6 +12,10 @@ LICENSE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, CHANGELOG, `.gitignore`, GitHu
 PR templates, and CI. Then it helps you launch: badges, metadata, releases, demo GIFs, and
 a Show HN / Reddit / YouTube playbook.
 
+![A real oss-launch run: the audit scores 1/16, apply writes 17 files, the re-audit scores 13/16](docs/media/director-mode.gif)
+
+*A real run in a throwaway folder, filmed in director mode with [openvidstudio](https://github.com/AnayDhawan/openvidstudio): `audit.sh` scores a bare repo 1/16, `apply.sh` writes 17 files, and the re-audit scores 13/16 (the three README prose items are left to your agent).*
+
 ![oss-launch turns a bare repo from a failing OSS audit into a 16/16 scaffold](docs/media/demo.gif)
 
 *A stylized walkthrough of the workflow, not a screen recording ([higher-res
