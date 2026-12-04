@@ -4,8 +4,8 @@
 
 detect_stack() {  # detect_stack <dir> -> prints stack name on stdout
   local dir="$1"
-  if   [ -f "$dir/deno.json" ] || [ -f "$dir/deno.jsonc" ]; then echo "deno"
-  elif [ -f "$dir/package.json" ]; then echo "node"
+  if   [ -f "$dir/package.json" ]; then echo "node"
+  elif [ -f "$dir/deno.json" ] || [ -f "$dir/deno.jsonc" ]; then echo "deno"
   elif [ -f "$dir/pyproject.toml" ] || [ -f "$dir/setup.py" ] || [ -f "$dir/requirements.txt" ] || [ -f "$dir/setup.cfg" ]; then echo "python"
   elif [ -f "$dir/Cargo.toml" ]; then echo "rust"
   elif [ -f "$dir/go.mod" ]; then echo "go"
@@ -114,14 +114,16 @@ stack_ecosystem() {
     java) echo "maven" ;; swift) echo "swift" ;;
     # scala is detected via build.sbt, and Dependabot has no sbt ecosystem, so it falls
     # back to github-actions rather than claiming a maven/gradle setup it does not have.
-    kotlin) echo "gradle" ;; scala) echo "github-actions" ;;
+    kotlin) echo "gradle" ;;
+    # Dependabot has no Deno ecosystem, so generated config tracks workflow actions.
+    deno) echo "github-actions" ;; scala) echo "github-actions" ;;
     *) echo "github-actions" ;;
   esac
 }
 
 stack_install_cmd() {  # stack_install_cmd <stack> [dir]
   case "$1" in
-    node) echo "npm install" ;; python) echo "pip install -e .[dev]" ;;
+    node) echo "npm install" ;; deno) echo "deno install" ;; python) echo "pip install -e .[dev]" ;;
     rust) echo "cargo build" ;; go) echo "go build ./..." ;;
     php) echo "composer install" ;; dotnet) echo "dotnet restore" ;;
     ruby) echo "bundle install" ;;
@@ -140,7 +142,7 @@ stack_install_cmd() {  # stack_install_cmd <stack> [dir]
 
 stack_dev_cmd() {  # stack_dev_cmd <stack> [dir]
   case "$1" in
-    node) echo "npm run dev --if-present" ;;
+    node) echo "npm run dev --if-present" ;; deno) echo "deno task dev" ;;
     python) echo "(entry point varies -- see pyproject.toml's [project.scripts] or README)" ;;
     rust) echo "cargo run" ;; go) echo "go run ." ;;
     php) echo "php -S localhost:8000" ;; dotnet) echo "dotnet run" ;;
