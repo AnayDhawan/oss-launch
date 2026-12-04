@@ -12,6 +12,10 @@ LICENSE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, CHANGELOG, `.gitignore`, GitHu
 PR templates, and CI. Then it helps you launch: badges, metadata, releases, demo GIFs, and
 a Show HN / Reddit / YouTube playbook.
 
+![oss-launch in one line, then a real run: a sample project audits 4/16, one apply.sh writes 17 files, the same audit scores 16/16](docs/media/director-mode.gif)
+
+*A real run in a throwaway folder, filmed in director mode with [openvidstudio](https://github.com/AnayDhawan/openvidstudio). The project is a small sample Node CLI with a README and tests and none of the open-source files: `audit.sh` scores it 4/16, one `apply.sh` writes 17 files, and the same audit scores 16/16.*
+
 ![oss-launch turns a bare repo from a failing OSS audit into a 16/16 scaffold](docs/media/demo.gif)
 
 *A stylized walkthrough of the workflow, not a screen recording ([higher-res
