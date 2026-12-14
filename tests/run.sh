@@ -233,6 +233,20 @@ else
   FAILURES=$((FAILURES + 1))
 fi
 
+# Privacy / GDPR signal checks (#84)
+mkdir -p "$TMP/privacy-no-notice/node_modules/pkg" "$TMP/privacy-no-notice/dist"
+printf '{"dependencies":{"@vercel/analytics":"1.0.0"}}\n' > "$TMP/privacy-no-notice/package.json"
+printf 'gtag("config","G-123");\n' > "$TMP/privacy-no-notice/node_modules/pkg/index.js"
+printf 'gtag("config","G-123");\n' > "$TMP/privacy-no-notice/dist/bundle.js"
+printf '{"packages":{"@vercel/analytics":{}}}\n' > "$TMP/privacy-no-notice/package-lock.json"
+assert_audit_line "privacy check names signal and file" "$TMP/privacy-no-notice" "@vercel/analytics in package.json"
+assert_audit_line "privacy check warns when notice missing" "$TMP/privacy-no-notice" "no PRIVACY.md or privacy page was detected"
+assert_audit_line "privacy check states heuristic not legal advice" "$TMP/privacy-no-notice" "heuristic only, not legal advice"
+
+cp -r "$TMP/privacy-no-notice" "$TMP/privacy-with-notice"
+printf '# Privacy\nContact: privacy@example.com\n' > "$TMP/privacy-with-notice/PRIVACY.md"
+assert_audit_line "privacy check finds PRIVACY.md" "$TMP/privacy-with-notice" "Privacy notice found (PRIVACY.md)"
+
 # --- release.sh prunes empty CHANGELOG categories (#36) --------------------------------
 echo ""
 echo "── release.sh CHANGELOG pruning ──"
