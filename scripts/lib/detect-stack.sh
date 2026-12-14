@@ -115,8 +115,7 @@ stack_ecosystem() {
     # scala is detected via build.sbt, and Dependabot has no sbt ecosystem, so it falls
     # back to github-actions rather than claiming a maven/gradle setup it does not have.
     kotlin) echo "gradle" ;;
-    # Dependabot has no Deno ecosystem, so generated config tracks workflow actions.
-    deno) echo "github-actions" ;; scala) echo "github-actions" ;;
+    deno) echo "deno" ;; scala) echo "github-actions" ;;
     *) echo "github-actions" ;;
   esac
 }
