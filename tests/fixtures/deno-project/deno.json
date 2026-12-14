@@ -1,0 +1,10 @@
+{
+  "tasks": {
+    "dev": "deno run --allow-net main.ts"
+  },
+  "lint": {
+    "rules": {
+      "tags": ["recommended"]
+    }
+  }
+}

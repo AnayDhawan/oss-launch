@@ -440,6 +440,8 @@ assert_detect() {  # assert_detect <label> <function> <fixture-dir> <expected>
 
 assert_detect "kotlin project"      detect_stack    "$FIXTURES/kotlin-project"      "kotlin"
 assert_detect "scala project"       detect_stack    "$FIXTURES/scala-project"       "scala"
+assert_detect "deno project"        detect_stack    "$FIXTURES/deno-project"        "deno"
+assert_detect "node beats deno config" detect_stack "$FIXTURES/node-with-deno-config" "node"
 # Regression guard for the kotlin branch: plain Gradle with no Kotlin evidence must
 # still resolve to java, or every Gradle repo gets misclassified.
 assert_detect "gradle-java project" detect_stack    "$FIXTURES/gradle-java-project" "java"
@@ -478,7 +480,7 @@ assert_detect "plain node repo is not a site"  detect_site_framework "$FIXTURES/
 echo ""
 echo "── per-stack template lookups ──"
 
-for stack in node python rust go php dotnet ruby java swift kotlin scala generic; do
+for stack in node deno python rust go php dotnet ruby java swift kotlin scala generic; do
   for fn in stack_gitignore_file stack_ci_file; do
     rel="$("$fn" "$stack")"
     if [ -f "$ROOT/templates/$rel" ]; then
@@ -532,6 +534,7 @@ smoke_stack() {  # smoke_stack <stack> <marker-file-relative-path-or-empty> [mar
 }
 
 smoke_stack node    package.json     '{"name":"smoke","version":"0.1.0"}'
+smoke_stack deno    deno.json        '{"tasks":{"dev":"deno run main.ts"}}'
 smoke_stack python  pyproject.toml   $'[project]\nname = "smoke"\nversion = "0.1.0"'
 smoke_stack rust    Cargo.toml       $'[package]\nname = "smoke"\nversion = "0.1.0"'
 smoke_stack go      go.mod           'module smoke'
