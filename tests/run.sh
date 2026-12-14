@@ -602,6 +602,27 @@ if invalid_output="$(bash "$ROOT/scripts/apply.sh" "$INVALID_LICENSE_DIR" --conf
   FAILURES=$((FAILURES + 1))
 elif grep -Fq "Supported values: MIT, Apache-2.0, BSD-3-Clause, MPL-2.0, GPL-3.0" <<<"$invalid_output" && [ ! -e "$INVALID_LICENSE_DIR/LICENSE" ]; then
   echo "  PASS  unsupported license is rejected before writing"
+
+# Monorepo workspace config (#76): npm, pnpm, cargo get per-package dependabot + CI matrix
+for _mono in npm pnpm cargo; do
+  _mdir="$TMP/mono-$_mono"
+  mkdir -p "$_mdir/packages/alpha" "$_mdir/packages/beta"
+  if [ "$_mono" = "cargo" ]; then
+    printf '[workspace]\nmembers = ["packages/*"]\n' > "$_mdir/Cargo.toml"
+    printf '[package]\nname = "alpha"\nversion = "0.1.0"\n' > "$_mdir/packages/alpha/Cargo.toml"
+    printf '[package]\nname = "beta"\nversion = "0.1.0"\n' > "$_mdir/packages/beta/Cargo.toml"
+  else
+    printf '{"name":"root","private":true,"workspaces":["packages/*"]}\n' > "$_mdir/package.json"
+    [ "$_mono" = "pnpm" ] && printf 'packages:\n  - "packages/*"\n' > "$_mdir/pnpm-workspace.yaml"
+    printf '{"name":"alpha"}\n' > "$_mdir/packages/alpha/package.json"
+    printf '{"name":"beta"}\n' > "$_mdir/packages/beta/package.json"
+  fi
+  OWNER=o REPO=r AUTHOR=a YEAR=2026 bash "$ROOT/scripts/apply.sh" "$_mdir" --config "$SMOKE_CONFIG" >/dev/null
+  grep -q 'directory: "/packages/alpha"' "$_mdir/.github/dependabot.yml" || { echo "  FAIL  $_mono dependabot missing alpha"; exit 1; }
+  grep -q 'directory: "/packages/beta"' "$_mdir/.github/dependabot.yml" || { echo "  FAIL  $_mono dependabot missing beta"; exit 1; }
+  grep -q 'package: \["packages/alpha", "packages/beta"\]' "$_mdir/.github/workflows/ci.yml" || { echo "  FAIL  $_mono ci.yml missing matrix"; exit 1; }
+  echo "  PASS  $_mono monorepo generates per-package dependabot and CI matrix"
+done
 else
   echo "  FAIL  unsupported license error was incomplete"
   FAILURES=$((FAILURES + 1))
