@@ -37,16 +37,12 @@ _scan_privacy_file() {
       printf 'accounts|%s|%s\n' "$sig" "$rel"
     fi
   done
-  for sig in "@sentry/"; do
-    if grep -qF "$sig" "$file" 2>/dev/null; then
-      printf 'errors|%s|%s\n' "$sig" "$rel"
-    fi
-  done
-  for sig in "fonts.googleapis.com"; do
-    if grep -qF "$sig" "$file" 2>/dev/null; then
-      printf 'assets|%s|%s\n' "$sig" "$rel"
-    fi
-  done
+  if grep -qF "@sentry/" "$file" 2>/dev/null; then
+    printf 'errors|%s|%s\n' "@sentry/" "$rel"
+  fi
+  if grep -qF "fonts.googleapis.com" "$file" 2>/dev/null; then
+    printf 'assets|%s|%s\n' "fonts.googleapis.com" "$rel"
+  fi
 }
 
 # Prints path to privacy notice if found, else nothing.
