@@ -17,7 +17,7 @@ detect_stacks() {
   if _is_kotlin_project "$dir"; then stacks+=("kotlin"); fi
   if [ -f "$dir/pom.xml" ] || [ -f "$dir/build.gradle" ] || [ -f "$dir/build.gradle.kts" ]; then
     # Only add java if kotlin wasn't already matched for the same Gradle project
-    case " ${stacks[*]} " in
+    case " ${stacks[*]:-} " in
       *" kotlin "*) ;;
       *) stacks+=("java") ;;
     esac
