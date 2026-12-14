@@ -613,7 +613,7 @@ for _mono in npm pnpm cargo; do
     printf '[package]\nname = "beta"\nversion = "0.1.0"\n' > "$_mdir/packages/beta/Cargo.toml"
   else
     printf '{"name":"root","private":true,"workspaces":["packages/*"]}\n' > "$_mdir/package.json"
-    [ "$_mono" = "pnpm" ] && printf 'packages:\n  - "packages/*"\n' > "$_mdir/pnpm-workspace.yaml"
+    if [ "$_mono" = "pnpm" ]; then printf 'packages:\n  - "packages/*"\n' > "$_mdir/pnpm-workspace.yaml"; fi
     printf '{"name":"alpha"}\n' > "$_mdir/packages/alpha/package.json"
     printf '{"name":"beta"}\n' > "$_mdir/packages/beta/package.json"
   fi
