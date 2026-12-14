@@ -462,6 +462,15 @@ assert_detect "npm workspaces"        detect_monorepo "$FIXTURES/npm-workspaces"
 assert_detect "npm workspaces stack"  detect_stack    "$FIXTURES/npm-workspaces"   "node"
 assert_detect "yarn workspaces"       detect_monorepo "$FIXTURES/yarn-workspaces"  "yarn"
 
+# Polyglot repo (#64): Python project with package.json for docs/lint tooling.
+mkdir -p "$TMP/polyglot-py-node"
+printf '[project]\nname = "demo"\n' > "$TMP/polyglot-py-node/pyproject.toml"
+printf 'print("hi")\n' > "$TMP/polyglot-py-node/app.py"
+printf 'x = 1\n' > "$TMP/polyglot-py-node/lib.py"
+printf '{"name": "docs-tooling"}\n' > "$TMP/polyglot-py-node/package.json"
+assert_detect "polyglot detects all stacks" detect_stacks "$TMP/polyglot-py-node" "node python"
+assert_detect "polyglot primary by source count" detect_stack "$TMP/polyglot-py-node" "python"
+
 # --- site detection: scripts/lib/detect-site.sh ----------------------------------------
 echo ""
 echo "── detect-site.sh detection ──"
