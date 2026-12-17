@@ -201,6 +201,38 @@ mv "$TMP/full-renamed/.github/ISSUE_TEMPLATE/feature_request.yml" \
    "$TMP/full-renamed/.github/ISSUE_TEMPLATE/new_component.yml"
 assert_full_score "full fixture, renamed feature template (#31)" "$TMP/full-renamed"
 
+# --json and --min-score (#104)
+_json_out="$(bash "$ROOT/scripts/audit.sh" "$TMP/full" --json)"
+if python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+assert d["score"] == 16 and d["total"] == 16, d
+assert len(d["checks"]) == d["total"], len(d["checks"])
+' <<<"$_json_out" 2>/dev/null; then
+  echo "  PASS  audit.sh --json outputs valid JSON with all 16 checks"
+else
+  echo "  FAIL  audit.sh --json output invalid or missing checks"
+  FAILURES=$((FAILURES + 1))
+fi
+
+_rc=0
+bash "$ROOT/scripts/audit.sh" "$TMP/empty" --min-score 10 >/dev/null 2>&1 || _rc=$?
+if [ "$_rc" -eq 1 ]; then
+  echo "  PASS  audit.sh --min-score above score exits 1"
+else
+  echo "  FAIL  audit.sh --min-score above score exited $_rc (expected 1)"
+  FAILURES=$((FAILURES + 1))
+fi
+
+_rc=0
+bash "$ROOT/scripts/audit.sh" "$TMP/empty" --min-score abc >/dev/null 2>&1 || _rc=$?
+if [ "$_rc" -eq 2 ]; then
+  echo "  PASS  audit.sh --min-score bad value exits 2"
+else
+  echo "  FAIL  audit.sh --min-score bad value exited $_rc (expected 2)"
+  FAILURES=$((FAILURES + 1))
+fi
+
 # --- release.sh prunes empty CHANGELOG categories (#36) --------------------------------
 echo ""
 echo "── release.sh CHANGELOG pruning ──"

@@ -263,15 +263,18 @@ TOTAL=$((TOTAL + 1))
 if [ -d "$REPO/.github/workflows" ]; then
   green "  $PASS  .github/workflows/ directory exists"
   SCORE=$((SCORE + 1))
+  record_check ".github/workflows/ directory" true
 else
   red "  $FAIL  .github/workflows/ directory missing"
   yellow "       Fix: mkdir -p $REPO/.github/workflows"
+  record_check ".github/workflows/ directory" false
 fi
 
 TOTAL=$((TOTAL + 1))
 if has_real_ci_workflow; then
   green "  $PASS  CI workflow (test/build/lint)"
   SCORE=$((SCORE + 1))
+  record_check "CI workflow (test/build/lint)" true
 else
   red "  $FAIL  CI workflow (test/build/lint)"
   # Checked per-pattern: a single ls over both globs fails outright when either one
@@ -281,6 +284,7 @@ else
     yellow "       Workflows exist, but none runs a build, test, or lint step."
   fi
   yellow "       Fix: Copy a starter from $TPL/.github/workflows/"
+  record_check "CI workflow (test/build/lint)" false
 fi
 
 echo ""
@@ -290,27 +294,33 @@ TOTAL=$((TOTAL + 1))
 if grep -Eqi '!\[[^]]*\]\([^)]+\.(gif|png|jpe?g|webp|svg)([?#][^)]*)?\)|<img[[:space:]][^>]*src[[:space:]]*=' <<<"$README_RENDERED"; then
   green "  $PASS  README references a demo/screenshot"
   SCORE=$((SCORE + 1))
+  record_check "README references a demo/screenshot" true
 else
   red "  $FAIL  README missing demo GIF or screenshot"
   yellow "       Fix: add an animated GIF above the fold (see references/readme-anatomy.md)"
+  record_check "README references a demo/screenshot" false
 fi
 
 TOTAL=$((TOTAL + 1))
 if grep -qi "quick start\|getting started\|install" "$REPO/README.md" 2>/dev/null; then
   green "  $PASS  README has a Quick Start / install section"
   SCORE=$((SCORE + 1))
+  record_check "README has a Quick Start / install section" true
 else
   red "  $FAIL  README missing Quick Start section"
   yellow "       Fix: add ## Quick Start with a 3-step install"
+  record_check "README has a Quick Start / install section" false
 fi
 
 TOTAL=$((TOTAL + 1))
 if grep -Eqi '\[!\[[^]]*\]\([^)]+\)\]\([^)]+\)|!\[[^]]*\]\([^)]*(img\.shields\.io|badge|actions/workflows|contrib\.rocks)[^)]*\)' <<<"$README_RENDERED"; then
   green "  $PASS  README has badges"
   SCORE=$((SCORE + 1))
+  record_check "README has badges" true
 else
   red "  $FAIL  README missing build/license badges"
   yellow "       Fix: add a badges row at the top (see references/github-metadata.md)"
+  record_check "README has badges" false
 fi
 
 echo ""
@@ -378,5 +388,8 @@ else
 fi
 
 if [ -n "$MIN_SCORE" ] && [ "$SCORE" -lt "$MIN_SCORE" ]; then
+  if [ "$JSON_MODE" != "true" ]; then
+    echo "score $SCORE < $MIN_SCORE (out of $TOTAL)" >&2
+  fi
   exit 1
 fi

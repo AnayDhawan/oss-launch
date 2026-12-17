@@ -112,7 +112,7 @@ All four default to no. Details + tradeoffs: `references/ci-cd.md`.
 ## Scripts
 | Script | Purpose | Args |
 |--------|---------|------|
-| `audit.sh` | Gap checklist with relative fix hints | `[REPO_PATH]` (default `.`) |
+| `audit.sh` | Gap checklist with relative fix hints | `[REPO_PATH] [--json] [--min-score N]` (default `.`) |
 | `apply.sh` | Headless scaffold: no agent loop, config file instead of Q&A | `<target-dir> [--config <file>]` |
 | `build-agent-dirs.sh` | Emit ready-to-copy skill dirs per harness (Claude, Codex, Cursor, Gemini, Windsurf, Aider) | `[output-dir]` (default `dist/`) |
 | `release.sh` | SemVer bump + CHANGELOG + tag + GH release | `patch\|minor\|major\|x.y.z` |
