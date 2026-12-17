@@ -687,6 +687,20 @@ for _mono in npm pnpm cargo; do
   fi
 done
 
+# Build output one level down (a top-level package's dist/package.json) is not a package,
+# and a repo that itself lives under an examples/ or build/ folder still finds its packages.
+_wsdir="$TMP/examples/build/ws"
+mkdir -p "$_wsdir/web/dist" "$_wsdir/api/node_modules/dep" "$_wsdir/lib"
+printf '{"name":"root","private":true,"workspaces":["web","api","lib"]}\n' > "$_wsdir/package.json"
+for _p in web api lib web/dist api/node_modules/dep; do printf '{"name":"x"}\n' > "$_wsdir/$_p/package.json"; done
+_ws="$(bash -c 'source "$1/scripts/lib/detect-stack.sh"; detect_workspace_dirs "$2" npm | tr "\n" " "' _ "$ROOT" "$_wsdir")"
+if [ "$_ws" = "api lib web " ]; then
+  echo "  PASS  workspace dirs skip nested build output and ignore where the repo lives"
+else
+  echo "  FAIL  workspace dirs: expected 'api lib web ', got '$_ws'"
+  FAILURES=$((FAILURES + 1))
+fi
+
 # Each supported SPDX id writes its own license text, with year and author filled in
 # where the text has a copyright line (MPL-2.0 and GPL-3.0 do not).
 license_case() {  # license_case <spdx-id> <expected first-lines text> <expects-author: yes|no>
