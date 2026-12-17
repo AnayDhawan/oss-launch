@@ -22,6 +22,8 @@ jobs:
           # LICENSE templates must keep their copyright placeholders
           grep -q "{{YEAR}}" templates/LICENSE-apache.txt
           grep -q "{{YEAR}}" templates/LICENSE-mit.txt
+          grep -q "{{YEAR}}" templates/LICENSE-bsd-3-clause.txt
+          grep -q "{{YEAR}}" templates/LICENSE-isc.txt
           echo "Template sanity check passed."
       - name: Check for undocumented or leaked placeholders
         run: bash scripts/check-placeholders.sh

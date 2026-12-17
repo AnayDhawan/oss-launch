@@ -118,4 +118,4 @@ Roadmap lives in the [open issues](https://github.com/AnayDhawan/oss-launch/issu
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE). Files this skill generates into your repo are yours; pick
-their license (Apache-2.0 or MIT) when prompted.
+their license (Apache-2.0, MIT, BSD-3-Clause, MPL-2.0, GPL-3.0 or ISC) when prompted.

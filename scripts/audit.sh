@@ -182,7 +182,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo ""
 bold "── Core Files ──"
 check "README.md"          "README.md"          "Create from $TPL/README.md"
-check "LICENSE"            "LICENSE"            "Copy $TPL/LICENSE-apache.txt (or LICENSE-mit.txt) and fill year/author"
+check "LICENSE"            "LICENSE"            "Copy a $TPL/LICENSE-*.txt template (Apache-2.0 default) and fill year/author"
 check "CONTRIBUTING.md"    "CONTRIBUTING.md"    "Copy $TPL/CONTRIBUTING.md"
 check "SECURITY.md"        "SECURITY.md"        "Copy $TPL/SECURITY.md"
 check "CODE_OF_CONDUCT.md" "CODE_OF_CONDUCT.md" "Copy $TPL/CODE_OF_CONDUCT.md"

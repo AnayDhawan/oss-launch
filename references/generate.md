@@ -24,7 +24,7 @@ features, usage examples), it is not a mechanical find/replace. Its tokens below
 | `{{PROJECT_NAME}}` | human-readable project name, usually `{{REPO}}` title-cased or asked |
 | `{{AUTHOR}}` | asked (copyright holder); default to owner's display name |
 | `{{YEAR}}` | current year |
-| `{{LICENSE}}` | chosen SPDX id (`Apache-2.0` default, or `MIT`) |
+| `{{LICENSE}}` | chosen SPDX id (`Apache-2.0` default, or `MIT`, `BSD-3-Clause`, `MPL-2.0`, `GPL-3.0`, `ISC`) |
 | `{{SECURITY_EMAIL}}` | asked once as "security/conduct contact", or "GitHub Security Advisory" |
 | `{{CONTACT_EMAIL}}` | same value as `{{SECURITY_EMAIL}}` unless the user gives a separate one |
 | `{{TAGLINE}}` | asked, or first sentence of existing README / manifest description |
@@ -101,8 +101,10 @@ empty section or a leftover marker is the same bug as a leftover `{{TOKEN}}`. If
 contributions are not wanted, drop the Contributing section and its nav link too.
 
 ## Per-file rules
-- **LICENSE**: copy `templates/LICENSE-apache.txt` (default) or `LICENSE-mit.txt`; fill
-  `{{YEAR}} {{AUTHOR}}`. Match the `license` field in the manifest if present; if they
+- **LICENSE**: copy `templates/LICENSE-apache.txt` (default) or the matching
+  `LICENSE-mit.txt`, `LICENSE-bsd-3-clause.txt`, `LICENSE-mpl-2.0.txt`, `LICENSE-gpl-3.0.txt`,
+  `LICENSE-isc.txt`; fill `{{YEAR}} {{AUTHOR}}` where the text has them (MPL-2.0 and GPL-3.0
+  have no copyright line). Match the `license` field in the manifest if present; if they
   disagree, ask which wins and fix both.
 - **README.md**: if absent, build from `templates/README.md` following
   `readme-anatomy.md` (centered header with badges, demo GIF, Why, Features table plus

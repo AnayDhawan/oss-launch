@@ -12,7 +12,7 @@ SECURITY_EMAIL="security@example.com"
 TAGLINE="A one-line description of what this project does"
 
 # --- Optional overrides (auto-detected or generically defaulted otherwise) ---
-# LICENSE="Apache-2.0"          # or "MIT". Default: Apache-2.0
+# LICENSE="Apache-2.0"          # or MIT, BSD-3-Clause, MPL-2.0, GPL-3.0, ISC. Default: Apache-2.0
 # OWNER="your-github-org"       # default: parsed from git remote
 # REPO="your-repo-name"         # default: parsed from git remote, else folder name
 # CONTACT_EMAIL="$SECURITY_EMAIL"  # default: same as SECURITY_EMAIL

@@ -54,7 +54,8 @@ All four default to no. Details + tradeoffs: `references/ci-cd.md`.
   `{{SECURITY_EMAIL}} {{CONTACT_EMAIL}} {{TAGLINE}} {{STACK}}` (full map: `references/generate.md`).
 - Pick the stack-appropriate `.gitignore` (`templates/gitignore/`) and CI workflow
   (`templates/.github/workflows/`).
-- LICENSE: `templates/LICENSE-apache.txt` (default) or `LICENSE-mit.txt`.
+- LICENSE: `templates/LICENSE-apache.txt` (default), or `LICENSE-mit.txt`, `-bsd-3-clause`,
+  `-mpl-2.0`, `-gpl-3.0`, `-isc` for those SPDX ids.
 - `llms.txt` always (it indexes the project, not a site). Add `404.html`, `robots.txt`
   and `sitemap.xml` from `templates/site/` **only** when a static-site or docs framework
   is clearly present (`detect_site_framework` in `scripts/lib/detect-site.sh`). Set
@@ -86,8 +87,8 @@ All four default to no. Details + tradeoffs: `references/ci-cd.md`.
 
 ## Limitations
 
-- **License choice is Apache-2.0 or MIT only.** No GPL/BSD/other license templates out of
-  the box; the user's own choice of a different license needs a manual `LICENSE` swap.
+- **Six licenses out of the box:** Apache-2.0, MIT, BSD-3-Clause, MPL-2.0, GPL-3.0, ISC.
+  Anything else (AGPL, LGPL, Unlicense, ...) needs a manual `LICENSE` swap.
 - **README prose is agent-only.** The headless path (`scripts/apply.sh`) intentionally skips
   generating `README.md` - a template can't write an honest project pitch, so it leaves that
   file for a human or an agent session to do instead of emitting boilerplate.

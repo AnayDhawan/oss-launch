@@ -164,12 +164,16 @@ default_var INITIAL_FEATURE_1 "Initial public release."
 default_var INITIAL_FEATURE_2 "See README for details."
 
 # Do not silently substitute a different license: the generated metadata and LICENSE
-# text must describe the same license. Keep this allowlist explicit until matching
-# templates exist for additional SPDX identifiers.
+# text must describe the same license. Every SPDX id here needs a matching template.
 case "$LICENSE" in
-  MIT|Apache-2.0) ;;
+  MIT)                                    LICENSE_TPL="LICENSE-mit.txt" ;;
+  Apache-2.0)                             LICENSE_TPL="LICENSE-apache.txt" ;;
+  BSD-3-Clause)                           LICENSE_TPL="LICENSE-bsd-3-clause.txt" ;;
+  MPL-2.0)                                LICENSE_TPL="LICENSE-mpl-2.0.txt" ;;
+  GPL-3.0|GPL-3.0-only|GPL-3.0-or-later)  LICENSE_TPL="LICENSE-gpl-3.0.txt" ;;
+  ISC)                                    LICENSE_TPL="LICENSE-isc.txt" ;;
   *)
-    echo "Unsupported LICENSE '$LICENSE'. Supported values: MIT, Apache-2.0." >&2
+    echo "Unsupported LICENSE '$LICENSE'. Supported values: MIT, Apache-2.0, BSD-3-Clause, MPL-2.0, GPL-3.0 (or GPL-3.0-only, GPL-3.0-or-later), ISC." >&2
     exit 1
     ;;
 esac
@@ -197,8 +201,7 @@ write() {  # write <relative-path-in-target> <source-template-path>
   CREATED+=("$rel")
 }
 
-if [ "$LICENSE" = "MIT" ]; then write "LICENSE" "$TPL/LICENSE-mit.txt"
-else write "LICENSE" "$TPL/LICENSE-apache.txt"; fi
+write "LICENSE" "$TPL/$LICENSE_TPL"
 
 write "CONTRIBUTING.md" "$TPL/CONTRIBUTING.md"
 write "CODE_OF_CONDUCT.md" "$TPL/CODE_OF_CONDUCT.md"

@@ -5,7 +5,7 @@ OSS Audit: example/before
 ── Core Files ──
   ✓  README.md
   ✗  LICENSE
-       Fix: Copy <oss-launch>/templates/LICENSE-apache.txt (or LICENSE-mit.txt) and fill year/author
+       Fix: Copy a <oss-launch>/templates/LICENSE-*.txt template (Apache-2.0 default) and fill year/author
   ✗  CONTRIBUTING.md
        Fix: Copy <oss-launch>/templates/CONTRIBUTING.md
   ✗  SECURITY.md

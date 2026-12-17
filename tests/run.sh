@@ -560,7 +560,7 @@ AUTHOR="License Test"
 SECURITY_EMAIL="license@example.com"
 TAGLINE="A license validation fixture"
 OWNER="license-test"
-LICENSE="GPL-3.0"
+LICENSE="AGPL-3.0"
 EOF
 INVALID_LICENSE_DIR="$TMP/invalid-license"
 mkdir -p "$INVALID_LICENSE_DIR"
@@ -568,12 +568,40 @@ printf '# license test\n' > "$INVALID_LICENSE_DIR/README.md"
 if invalid_output="$(bash "$ROOT/scripts/apply.sh" "$INVALID_LICENSE_DIR" --config "$INVALID_LICENSE_CONFIG" 2>&1 >/dev/null)"; then
   echo "  FAIL  unsupported license was accepted"
   FAILURES=$((FAILURES + 1))
-elif grep -Fq "Supported values: MIT, Apache-2.0" <<<"$invalid_output" && [ ! -e "$INVALID_LICENSE_DIR/LICENSE" ]; then
+elif grep -Fq "Supported values: MIT, Apache-2.0, BSD-3-Clause, MPL-2.0, GPL-3.0" <<<"$invalid_output" && [ ! -e "$INVALID_LICENSE_DIR/LICENSE" ]; then
   echo "  PASS  unsupported license is rejected before writing"
 else
   echo "  FAIL  unsupported license error was incomplete"
   FAILURES=$((FAILURES + 1))
 fi
+
+# Each supported SPDX id writes its own license text, with year and author filled in
+# where the text has a copyright line (MPL-2.0 and GPL-3.0 do not).
+license_case() {  # license_case <spdx-id> <expected first-lines text> <expects-author: yes|no>
+  local spdx="$1" title="$2" author="$3" dir="$TMP/license-$1" cfg="$TMP/license-$1.config"
+  mkdir -p "$dir"
+  printf '# license test\n' > "$dir/README.md"
+  printf 'AUTHOR="License Author"\nSECURITY_EMAIL="license@example.com"\nTAGLINE="t"\nOWNER="o"\nLICENSE="%s"\n' "$spdx" > "$cfg"
+  if ! bash "$ROOT/scripts/apply.sh" "$dir" --config "$cfg" >/dev/null 2>&1; then
+    echo "  FAIL  $spdx: apply.sh exited non-zero"; FAILURES=$((FAILURES + 1)); return
+  fi
+  if ! head -5 "$dir/LICENSE" | grep -Fq "$title"; then
+    echo "  FAIL  $spdx: LICENSE does not start with '$title'"; FAILURES=$((FAILURES + 1))
+  elif grep -q '{{' "$dir/LICENSE"; then
+    echo "  FAIL  $spdx: LICENSE has an unfilled {{TOKEN}}"; FAILURES=$((FAILURES + 1))
+  elif [ "$author" = yes ] && ! grep -Eq "Copyright \(c\) [0-9]{4},? License Author" "$dir/LICENSE"; then
+    echo "  FAIL  $spdx: copyright line not filled"; FAILURES=$((FAILURES + 1))
+  else
+    echo "  PASS  $spdx: LICENSE written from its own template"
+  fi
+}
+license_case MIT              "MIT License"                        yes
+license_case Apache-2.0       "Apache License"                     no
+license_case BSD-3-Clause     "BSD 3-Clause License"               yes
+license_case MPL-2.0          "Mozilla Public License Version 2.0" no
+license_case GPL-3.0          "GNU GENERAL PUBLIC LICENSE"         no
+license_case GPL-3.0-or-later "GNU GENERAL PUBLIC LICENSE"         no
+license_case ISC              "ISC License"                        yes
 
 # --diff previews existing files without writing either them or newly generated files.
 DIFF_DIR="$TMP/diff-mode"
