@@ -44,17 +44,25 @@ require_all_tokens() {  # require_all_tokens <caller-label> -- non-zero if any t
 }
 
 fill() {  # fill <file> -- substitute every known {{TOKEN}} in place
-  local file="$1" content token value
+  local file="$1" content token value pat out rest
   content="$(cat "$file"; printf x)"
   content="${content%x}"  # printf x/strip preserves a trailing newline $() would eat
 
   for token in "${_FILL_TOKENS[@]}"; do
     value="${!token:-}"
-    # Both sides must be quoted: an unquoted replacement re-expands, and bash
-    # reinserts a literal "&" in the pattern's place when it does (the exact
-    # sed footgun this rewrite exists to remove, just moved, not fixed, by an
-    # unquoted right-hand side).
-    content="${content//"{{$token}}"/"$value"}"
+    pat="{{$token}}"
+    # Split and join instead of ${content//pat/rep}. The replacement side has no
+    # form that works everywhere: bash 3.2 (macOS /bin/bash) keeps the quotes of
+    # a quoted replacement as literal text, and bash 5.2 turns "&" in an
+    # unquoted one into the matched text. Slicing with a quoted pattern treats
+    # both the pattern and the value as plain text on every version.
+    out=""
+    rest="$content"
+    while [[ "$rest" == *"$pat"* ]]; do
+      out="$out${rest%%"$pat"*}$value"
+      rest="${rest#*"$pat"}"
+    done
+    content="$out$rest"
   done
 
   printf '%s' "$content" > "$file"
