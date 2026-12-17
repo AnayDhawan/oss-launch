@@ -65,6 +65,11 @@ CREATED=(); SKIPPED=(); MANUAL=()
 
 # --- 0. scan ---
 STACK="$(detect_stack "$DIR")"
+ALL_STACKS="$(detect_stacks "$DIR")"
+OTHER_STACKS=()
+for _s in $ALL_STACKS; do
+  [ "$_s" != "$STACK" ] && OTHER_STACKS+=("$_s")
+done
 # Orthogonal to STACK: a repo is one primary language AND possibly a workspace AND
 # possibly containerised. Surfaced as setup notes rather than changing which templates
 # are written -- see the summary section at the bottom.
@@ -375,6 +380,13 @@ else
   echo "Created (${#CREATED[@]}): ${CREATED[*]:-none}"
 fi
 echo "Skipped, already existed (${#SKIPPED[@]}): ${SKIPPED[*]:-none}"
+if [ ${#OTHER_STACKS[@]} -gt 0 ]; then
+  _other_desc=()
+  for _s in "${OTHER_STACKS[@]}"; do
+    _other_desc+=("$_s (templates/$(stack_ci_file "$_s"))")
+  done
+  echo "Other stacks detected: ${_other_desc[*]}"
+fi
 [ ${#MANUAL[@]} -gt 0 ] && printf 'Manual TODO: %s\n' "${MANUAL[@]}"
 
 if [ -n "$MONOREPO" ] || [ -n "$DOCKER" ]; then

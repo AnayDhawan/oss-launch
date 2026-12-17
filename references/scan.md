@@ -26,6 +26,10 @@ actually builds it. **Kotlin is tested before Java but only on positive evidence
 `.kt` sources within 5 levels, excluding `build/`), so a plain Gradle-Java repo still
 resolves to `java` rather than being claimed by the earlier branch.
 
+When multiple stacks are present (polyglot repos), `detect_stacks` reports all of them, and
+`detect_stack` picks the primary stack by ranking **source-file count first**, using lockfile
+presence to break ties, and falling back to detection order.
+
 Each stack maps to a `templates/gitignore/<stack>.gitignore` and a
 `templates/.github/workflows/<stack>-ci.yml` (Java's single template detects Maven vs
 Gradle at runtime, since a repo has one or the other, not both). Rust and Go are the two

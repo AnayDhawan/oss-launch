@@ -2,27 +2,97 @@
 # detect-stack.sh: stack detection + per-stack command/template lookup.
 # Mirrors the marker-file table in references/scan.md. Sourced, not executed directly.
 
-detect_stack() {  # detect_stack <dir> -> prints stack name on stdout
-  local dir="$1"
-  if   [ -f "$dir/package.json" ]; then echo "node"
-  elif [ -f "$dir/deno.json" ] || [ -f "$dir/deno.jsonc" ]; then echo "deno"
-  elif [ -f "$dir/pyproject.toml" ] || [ -f "$dir/setup.py" ] || [ -f "$dir/requirements.txt" ] || [ -f "$dir/setup.cfg" ]; then echo "python"
-  elif [ -f "$dir/Cargo.toml" ]; then echo "rust"
-  elif [ -f "$dir/go.mod" ]; then echo "go"
-  elif [ -f "$dir/composer.json" ]; then echo "php"
-  elif ls "$dir"/*.csproj "$dir"/*.sln >/dev/null 2>&1; then echo "dotnet"
-  elif [ -f "$dir/Gemfile" ]; then echo "ruby"
-  # Scala before Java: an sbt project may also carry a build.gradle for tooling, but
-  # build.sbt is unambiguous about which toolchain actually builds it.
-  elif [ -f "$dir/build.sbt" ]; then echo "scala"
-  # Kotlin before Java, and only on positive evidence. A Gradle project is Java by
-  # default; it is Kotlin when the build script declares a kotlin plugin or the repo
-  # actually contains .kt sources.
-  elif _is_kotlin_project "$dir"; then echo "kotlin"
-  elif [ -f "$dir/pom.xml" ] || [ -f "$dir/build.gradle" ] || [ -f "$dir/build.gradle.kts" ]; then echo "java"
-  elif [ -f "$dir/Package.swift" ]; then echo "swift"
-  else echo "generic"
+# detect_stacks <dir> -> prints all detected stack names (space-separated), or "generic"
+detect_stacks() {
+  local dir="$1" stacks=()
+  [ -f "$dir/package.json" ] && stacks+=("node")
+  if [ -f "$dir/deno.json" ] || [ -f "$dir/deno.jsonc" ]; then stacks+=("deno"); fi
+  if [ -f "$dir/pyproject.toml" ] || [ -f "$dir/setup.py" ] || [ -f "$dir/requirements.txt" ] || [ -f "$dir/setup.cfg" ]; then stacks+=("python"); fi
+  [ -f "$dir/Cargo.toml" ] && stacks+=("rust")
+  [ -f "$dir/go.mod" ] && stacks+=("go")
+  [ -f "$dir/composer.json" ] && stacks+=("php")
+  if ls "$dir"/*.csproj "$dir"/*.sln >/dev/null 2>&1; then stacks+=("dotnet"); fi
+  [ -f "$dir/Gemfile" ] && stacks+=("ruby")
+  [ -f "$dir/build.sbt" ] && stacks+=("scala")
+  if _is_kotlin_project "$dir"; then stacks+=("kotlin"); fi
+  if [ -f "$dir/pom.xml" ] || [ -f "$dir/build.gradle" ] || [ -f "$dir/build.gradle.kts" ]; then
+    # Only add java if kotlin or scala wasn't already matched for the same project
+    case " ${stacks[*]:-} " in
+      *" kotlin "*|*" scala "*) ;;
+      *) stacks+=("java") ;;
+    esac
   fi
+  [ -f "$dir/Package.swift" ] && stacks+=("swift")
+
+  if [ "${#stacks[@]}" -eq 0 ]; then
+    echo "generic"
+  else
+    echo "${stacks[*]}"
+  fi
+}
+
+_stack_has_lockfile() {
+  local dir="$1" stack="$2"
+  case "$stack" in
+    node)   [ -f "$dir/package-lock.json" ] || [ -f "$dir/yarn.lock" ] || [ -f "$dir/pnpm-lock.yaml" ] ;;
+    deno)   [ -f "$dir/deno.lock" ] ;;
+    python) [ -f "$dir/poetry.lock" ] || [ -f "$dir/Pipfile.lock" ] || [ -f "$dir/uv.lock" ] || [ -f "$dir/pdm.lock" ] ;;
+    rust)   [ -f "$dir/Cargo.lock" ] ;;
+    go)     [ -f "$dir/go.sum" ] ;;
+    php)    [ -f "$dir/composer.lock" ] ;;
+    ruby)   [ -f "$dir/Gemfile.lock" ] ;;
+    swift)  [ -f "$dir/Package.resolved" ] ;;
+    java|kotlin) [ -f "$dir/gradle.lockfile" ] ;;
+    *)      return 1 ;;
+  esac
+}
+
+_stack_source_count() {
+  local dir="$1" stack="$2"
+  local args=()
+  case "$stack" in
+    node)   args=(-name '*.js' -o -name '*.ts' -o -name '*.jsx' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.cjs') ;;
+    deno)   args=(-name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs') ;;
+    python) args=(-name '*.py') ;;
+    rust)   args=(-name '*.rs') ;;
+    go)     args=(-name '*.go') ;;
+    php)    args=(-name '*.php') ;;
+    dotnet) args=(-name '*.cs' -o -name '*.fs' -o -name '*.vb') ;;
+    ruby)   args=(-name '*.rb') ;;
+    scala)  args=(-name '*.scala') ;;
+    kotlin) args=(-name '*.kt' -o -name '*.kts') ;;
+    java)   args=(-name '*.java') ;;
+    swift)  args=(-name '*.swift') ;;
+    *)      echo 0; return ;;
+  esac
+  find "$dir" -maxdepth 4 \
+    \( -name .git -o -name node_modules -o -name vendor -o -name target -o -name dist -o -name build -o -name .venv -o -name venv \) -prune \
+    -o -type f \( "${args[@]}" \) -print 2>/dev/null | wc -l | tr -d ' '
+}
+
+# detect_stack <dir> -> prints primary stack name on stdout.
+# When multiple stacks are present, ranks by source-file count first, using
+# lockfile presence to break ties, then detection order.
+detect_stack() {
+  local dir="$1" all stacks
+  all="$(detect_stacks "$dir")"
+  read -r -a stacks <<< "$all"
+  if [ "${#stacks[@]}" -eq 1 ]; then
+    echo "${stacks[0]}"
+    return
+  fi
+
+  local best="${stacks[0]}" best_lock=-1 best_count=-1 s lock count
+  for s in "${stacks[@]}"; do
+    if _stack_has_lockfile "$dir" "$s"; then lock=1; else lock=0; fi
+    count="$(_stack_source_count "$dir" "$s")"
+    if [ "$count" -gt "$best_count" ] || { [ "$count" -eq "$best_count" ] && [ "$lock" -gt "$best_lock" ]; }; then
+      best="$s"
+      best_lock="$lock"
+      best_count="$count"
+    fi
+  done
+  echo "$best"
 }
 
 _is_kotlin_project() {  # internal: positive evidence of Kotlin, not just of Gradle

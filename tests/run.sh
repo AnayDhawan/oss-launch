@@ -233,6 +233,36 @@ else
   FAILURES=$((FAILURES + 1))
 fi
 
+# Privacy / GDPR signal checks (#84)
+mkdir -p "$TMP/privacy-no-notice/node_modules/pkg" "$TMP/privacy-no-notice/dist"
+printf '{"dependencies":{"@vercel/analytics":"1.0.0"}}\n' > "$TMP/privacy-no-notice/package.json"
+printf 'gtag("config","G-123");\n' > "$TMP/privacy-no-notice/node_modules/pkg/index.js"
+printf 'gtag("config","G-123");\n' > "$TMP/privacy-no-notice/dist/bundle.js"
+printf '{"packages":{"@vercel/analytics":{}}}\n' > "$TMP/privacy-no-notice/package-lock.json"
+assert_audit_line "privacy check names signal and file" "$TMP/privacy-no-notice" "@vercel/analytics in package.json"
+assert_audit_line "privacy check warns when notice missing" "$TMP/privacy-no-notice" "no PRIVACY.md or privacy page was detected"
+assert_audit_line "privacy check states heuristic not legal advice" "$TMP/privacy-no-notice" "heuristic only, not legal advice"
+
+cp -r "$TMP/privacy-no-notice" "$TMP/privacy-with-notice"
+printf '# Privacy\nContact: privacy@example.com\n' > "$TMP/privacy-with-notice/PRIVACY.md"
+assert_audit_line "privacy check finds PRIVACY.md" "$TMP/privacy-with-notice" "Privacy notice found (PRIVACY.md)"
+
+_priv_out="$(bash "$ROOT/scripts/audit.sh" "$TMP/privacy-no-notice")"
+if grep -Fq "gtag(" <<<"$_priv_out"; then
+  echo "  FAIL  privacy check reported gtag( from node_modules/ or dist/"
+  FAILURES=$((FAILURES + 1))
+else
+  echo "  PASS  privacy check ignores node_modules/ and dist/"
+fi
+
+_clean_out="$(bash "$ROOT/scripts/audit.sh" "$TMP/empty")"
+if grep -Fq "Privacy & GDPR" <<<"$_clean_out"; then
+  echo "  FAIL  clean fixture printed Privacy & GDPR header"
+  FAILURES=$((FAILURES + 1))
+else
+  echo "  PASS  clean fixture prints no Privacy & GDPR header"
+fi
+
 # --- release.sh prunes empty CHANGELOG categories (#36) --------------------------------
 echo ""
 echo "── release.sh CHANGELOG pruning ──"
@@ -493,6 +523,23 @@ assert_detect "no docker"           detect_docker   "$FIXTURES/pnpm-monorepo"   
 assert_detect "npm workspaces"        detect_monorepo "$FIXTURES/npm-workspaces"   "npm"
 assert_detect "npm workspaces stack"  detect_stack    "$FIXTURES/npm-workspaces"   "node"
 assert_detect "yarn workspaces"       detect_monorepo "$FIXTURES/yarn-workspaces"  "yarn"
+
+# Polyglot repo (#64): Python project with package.json for docs/lint tooling.
+mkdir -p "$TMP/polyglot-py-node"
+printf '[project]\nname = "demo"\n' > "$TMP/polyglot-py-node/pyproject.toml"
+printf 'print("hi")\n' > "$TMP/polyglot-py-node/app.py"
+printf 'x = 1\n' > "$TMP/polyglot-py-node/lib.py"
+printf '{"name": "docs-tooling"}\n' > "$TMP/polyglot-py-node/package.json"
+assert_detect "polyglot detects all stacks" detect_stacks "$TMP/polyglot-py-node" "node python"
+assert_detect "polyglot primary by source count" detect_stack "$TMP/polyglot-py-node" "python"
+
+# Polyglot with package-lock.json present: source-file count still beats lockfile
+mkdir -p "$TMP/polyglot-py-lock"
+printf 'flask\n' > "$TMP/polyglot-py-lock/requirements.txt"
+for _i in 1 2 3 4 5; do printf 'print(%s)\n' "$_i" > "$TMP/polyglot-py-lock/m$_i.py"; done
+printf '{"name": "docs-tooling"}\n' > "$TMP/polyglot-py-lock/package.json"
+printf '{"lockfileVersion": 3}\n' > "$TMP/polyglot-py-lock/package-lock.json"
+assert_detect "polyglot source count beats package-lock.json" detect_stack "$TMP/polyglot-py-lock" "python"
 
 # --- site detection: scripts/lib/detect-site.sh ----------------------------------------
 echo ""
