@@ -11,6 +11,8 @@ TPL="$ROOT/templates"
 # Used only to decide whether the site-file block in "Optional" is worth printing at all.
 # shellcheck source=scripts/lib/detect-site.sh
 source "$ROOT/scripts/lib/detect-site.sh"
+# shellcheck source=scripts/lib/detect-privacy.sh
+source "$ROOT/scripts/lib/detect-privacy.sh"
 
 JSON_MODE=0
 MIN_SCORE=""
@@ -363,6 +365,36 @@ else
   fi
 fi
 
+PRIVACY_SIGNALS="$(detect_privacy_signals "$REPO")"
+if [ -n "$PRIVACY_SIGNALS" ]; then
+  echo ""
+  echo "  Privacy & GDPR signals (heuristic only, not legal advice):"
+  HAS_ANALYTICS=0
+  while IFS='|' read -r _cat _sig _rel; do
+    [ -n "$_sig" ] || continue
+    echo "    • $_sig in $_rel"
+    [ "$_cat" = "analytics" ] && HAS_ANALYTICS=1
+  done <<< "$PRIVACY_SIGNALS"
+
+  PRIVACY_NOTICE="$(find_privacy_notice "$REPO")"
+  if [ -n "$PRIVACY_NOTICE" ]; then
+    green "  ✓ Privacy notice found ($PRIVACY_NOTICE)"
+    if privacy_notice_has_contact "$REPO/$PRIVACY_NOTICE"; then
+      green "  ✓ Privacy contact found in $PRIVACY_NOTICE"
+    else
+      yellow "  ! No privacy contact email/link detected in $PRIVACY_NOTICE"
+    fi
+  else
+    yellow "  ! Warning: personal-data/tracking signals found, but no PRIVACY.md or privacy page was detected"
+  fi
+
+  if [ "$HAS_ANALYTICS" -eq 1 ]; then
+    yellow "  ! Analytics/tracking detected: confirm consent is collected before setting non-essential cookies"
+  fi
+fi
+
+echo ""
+echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 PERCENT=$(( (SCORE * 100) / TOTAL ))
 if [ "$JSON_MODE" -eq 1 ]; then
   {
