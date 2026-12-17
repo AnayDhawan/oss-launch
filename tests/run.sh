@@ -247,6 +247,22 @@ cp -r "$TMP/privacy-no-notice" "$TMP/privacy-with-notice"
 printf '# Privacy\nContact: privacy@example.com\n' > "$TMP/privacy-with-notice/PRIVACY.md"
 assert_audit_line "privacy check finds PRIVACY.md" "$TMP/privacy-with-notice" "Privacy notice found (PRIVACY.md)"
 
+_priv_out="$(bash "$ROOT/scripts/audit.sh" "$TMP/privacy-no-notice")"
+if grep -Fq "gtag(" <<<"$_priv_out"; then
+  echo "  FAIL  privacy check reported gtag( from node_modules/ or dist/"
+  FAILURES=$((FAILURES + 1))
+else
+  echo "  PASS  privacy check ignores node_modules/ and dist/"
+fi
+
+_clean_out="$(bash "$ROOT/scripts/audit.sh" "$TMP/empty")"
+if grep -Fq "Privacy & GDPR" <<<"$_clean_out"; then
+  echo "  FAIL  clean fixture printed Privacy & GDPR header"
+  FAILURES=$((FAILURES + 1))
+else
+  echo "  PASS  clean fixture prints no Privacy & GDPR header"
+fi
+
 # --- release.sh prunes empty CHANGELOG categories (#36) --------------------------------
 echo ""
 echo "── release.sh CHANGELOG pruning ──"
