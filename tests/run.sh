@@ -590,7 +590,7 @@ license_case() {  # license_case <spdx-id> <expected first-lines text> <expects-
   elif grep -q '{{' "$dir/LICENSE"; then
     echo "  FAIL  $spdx: LICENSE has an unfilled {{TOKEN}}"; FAILURES=$((FAILURES + 1))
   elif [ "$author" = yes ] && ! grep -Eq "Copyright \(c\) [0-9]{4},? License Author" "$dir/LICENSE"; then
-    echo "  FAIL  $spdx: copyright line not filled"; FAILURES=$((FAILURES + 1))
+    echo "  FAIL  $spdx: copyright line not filled, got: $(grep -m1 -i 'copyright' "$dir/LICENSE")"; FAILURES=$((FAILURES + 1))
   else
     echo "  PASS  $spdx: LICENSE written from its own template"
   fi
