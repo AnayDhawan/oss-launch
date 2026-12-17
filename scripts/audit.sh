@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # OSS Audit Script: checks what standard OSS files are missing.
-# Usage: bash scripts/audit.sh [REPO_PATH]   (defaults to current directory)
+# Usage: bash scripts/audit.sh [--json] [--min-score N] [REPO_PATH]   (defaults to current directory)
+# --min-score N exits 1 when fewer than N checks pass. N is a count out of the total, not a percent.
 # Resolves its own templates dir, so it runs from a clone or the installed skill.
 
 set -euo pipefail
@@ -11,11 +12,52 @@ TPL="$ROOT/templates"
 # shellcheck source=scripts/lib/detect-site.sh
 source "$ROOT/scripts/lib/detect-site.sh"
 
-REPO="${1:-.}"
+JSON_MODE=0
+MIN_SCORE=""
+REPO=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --json)
+      JSON_MODE=1
+      shift
+      ;;
+    --min-score)
+      if [ $# -lt 2 ] || ! [[ "$2" =~ ^[0-9]+$ ]]; then
+        echo "audit.sh: --min-score requires a non-negative integer" >&2
+        exit 2
+      fi
+      MIN_SCORE="$2"
+      shift 2
+      ;;
+    --min-score=*)
+      val="${1#--min-score=}"
+      if ! [[ "$val" =~ ^[0-9]+$ ]]; then
+        echo "audit.sh: --min-score requires a non-negative integer" >&2
+        exit 2
+      fi
+      MIN_SCORE="$val"
+      shift
+      ;;
+    -*)
+      echo "audit.sh: unknown option: $1" >&2
+      exit 2
+      ;;
+    *)
+      REPO="$1"
+      shift
+      ;;
+  esac
+done
+REPO="${REPO:-.}"
 if [ ! -d "$REPO" ]; then
   echo "audit.sh: repo path not found: $REPO" >&2
-  echo "Usage: bash scripts/audit.sh [REPO_PATH]   (defaults to current directory)" >&2
+  echo "Usage: bash scripts/audit.sh [--json] [--min-score N] [REPO_PATH]   (defaults to current directory; N = passed checks, out of the total)" >&2
   exit 2
+fi
+
+exec 3>&1
+if [ "$JSON_MODE" -eq 1 ]; then
+  exec >/dev/null
 fi
 
 PASS="✓"
@@ -23,11 +65,24 @@ FAIL="✗"
 WARN="⚠"
 SCORE=0
 TOTAL=0
+CHECKS_JSON=()
 
-green()  { printf "\033[0;32m%s\033[0m\n" "$*"; }
-red()    { printf "\033[0;31m%s\033[0m\n" "$*"; }
-yellow() { printf "\033[0;33m%s\033[0m\n" "$*"; }
-bold()   { printf "\033[1m%s\033[0m\n" "$*"; }
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  printf '%s' "$s"
+}
+
+record_check() {
+  local label="$1" passed="$2"
+  CHECKS_JSON+=("{\"label\":\"$(json_escape "$label")\",\"passed\":$passed}")
+}
+
+green()  { [ "$JSON_MODE" -eq 0 ] && printf "\033[0;32m%s\033[0m\n" "$*" || true; }
+red()    { [ "$JSON_MODE" -eq 0 ] && printf "\033[0;31m%s\033[0m\n" "$*" || true; }
+yellow() { [ "$JSON_MODE" -eq 0 ] && printf "\033[0;33m%s\033[0m\n" "$*" || true; }
+bold()   { [ "$JSON_MODE" -eq 0 ] && printf "\033[1m%s\033[0m\n" "$*" || true; }
 
 check() {
   local label="$1" path="$2" fix="$3"
@@ -35,9 +90,11 @@ check() {
   if [ -e "$REPO/$path" ]; then
     green "  $PASS  $label"
     SCORE=$((SCORE + 1))
+    record_check "$label" true
   else
     red "  $FAIL  $label"
     yellow "       Fix: $fix"
+    record_check "$label" false
   fi
 }
 
@@ -64,9 +121,11 @@ check_any() {
   if [ "$found" -eq 1 ]; then
     green "  $PASS  $label"
     SCORE=$((SCORE + 1))
+    record_check "$label" true
   else
     red "  $FAIL  $label"
     yellow "       Fix: $fix"
+    record_check "$label" false
   fi
 }
 
@@ -205,15 +264,18 @@ TOTAL=$((TOTAL + 1))
 if [ -d "$REPO/.github/workflows" ]; then
   green "  $PASS  .github/workflows/ directory exists"
   SCORE=$((SCORE + 1))
+  record_check ".github/workflows/ directory" true
 else
   red "  $FAIL  .github/workflows/ directory missing"
   yellow "       Fix: mkdir -p $REPO/.github/workflows"
+  record_check ".github/workflows/ directory" false
 fi
 
 TOTAL=$((TOTAL + 1))
 if has_real_ci_workflow; then
   green "  $PASS  CI workflow (test/build/lint)"
   SCORE=$((SCORE + 1))
+  record_check "CI workflow (test/build/lint)" true
 else
   red "  $FAIL  CI workflow (test/build/lint)"
   # Checked per-pattern: a single ls over both globs fails outright when either one
@@ -223,6 +285,7 @@ else
     yellow "       Workflows exist, but none runs a build, test, or lint step."
   fi
   yellow "       Fix: Copy a starter from $TPL/.github/workflows/"
+  record_check "CI workflow (test/build/lint)" false
 fi
 
 echo ""
@@ -232,27 +295,33 @@ TOTAL=$((TOTAL + 1))
 if grep -Eqi '!\[[^]]*\]\([^)]+\.(gif|png|jpe?g|webp|svg)([?#][^)]*)?\)|<img[[:space:]][^>]*src[[:space:]]*=' <<<"$README_RENDERED"; then
   green "  $PASS  README references a demo/screenshot"
   SCORE=$((SCORE + 1))
+  record_check "README references a demo/screenshot" true
 else
   red "  $FAIL  README missing demo GIF or screenshot"
   yellow "       Fix: add an animated GIF above the fold (see references/readme-anatomy.md)"
+  record_check "README references a demo/screenshot" false
 fi
 
 TOTAL=$((TOTAL + 1))
 if grep -qi "quick start\|getting started\|install" "$REPO/README.md" 2>/dev/null; then
   green "  $PASS  README has a Quick Start / install section"
   SCORE=$((SCORE + 1))
+  record_check "README has a Quick Start / install section" true
 else
   red "  $FAIL  README missing Quick Start section"
   yellow "       Fix: add ## Quick Start with a 3-step install"
+  record_check "README has a Quick Start / install section" false
 fi
 
 TOTAL=$((TOTAL + 1))
 if grep -Eqi '\[!\[[^]]*\]\([^)]+\)\]\([^)]+\)|!\[[^]]*\]\([^)]*(img\.shields\.io|badge|actions/workflows|contrib\.rocks)[^)]*\)' <<<"$README_RENDERED"; then
   green "  $PASS  README has badges"
   SCORE=$((SCORE + 1))
+  record_check "README has badges" true
 else
   red "  $FAIL  README missing build/license badges"
   yellow "       Fix: add a badges row at the top (see references/github-metadata.md)"
+  record_check "README has badges" false
 fi
 
 echo ""
@@ -294,16 +363,34 @@ else
   fi
 fi
 
-echo ""
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 PERCENT=$(( (SCORE * 100) / TOTAL ))
-if [ "$SCORE" -eq "$TOTAL" ]; then
-  green "Score: $SCORE/$TOTAL ($PERCENT%): Enterprise OSS ready ✓"
-elif [ "$PERCENT" -ge 70 ]; then
-  yellow "Score: $SCORE/$TOTAL ($PERCENT%): Fix the ✗ items above"
+if [ "$JSON_MODE" -eq 1 ]; then
+  {
+    printf '{"score":%d,"total":%d,"percent":%d,"checks":[' "$SCORE" "$TOTAL" "$PERCENT"
+    for i in "${!CHECKS_JSON[@]}"; do
+      [ "$i" -gt 0 ] && printf ','
+      printf '%s' "${CHECKS_JSON[$i]}"
+    done
+    printf ']}\n'
+  } >&3
 else
-  red "Score: $SCORE/$TOTAL ($PERCENT%): Significant gaps. Work through the ✗ items."
+  echo ""
+  echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+  if [ "$SCORE" -eq "$TOTAL" ]; then
+    green "Score: $SCORE/$TOTAL ($PERCENT%): Enterprise OSS ready ✓"
+  elif [ "$PERCENT" -ge 70 ]; then
+    yellow "Score: $SCORE/$TOTAL ($PERCENT%): Fix the ✗ items above"
+  else
+    red "Score: $SCORE/$TOTAL ($PERCENT%): Significant gaps. Work through the ✗ items."
+  fi
+  echo ""
+  bold "Next step: bash scripts/setup-labels.sh <owner/repo>"
+  echo ""
 fi
-echo ""
-bold "Next step: bash scripts/setup-labels.sh <owner/repo>"
-echo ""
+
+if [ -n "$MIN_SCORE" ] && [ "$SCORE" -lt "$MIN_SCORE" ]; then
+  if [ "$JSON_MODE" -eq 0 ]; then
+    echo "score $SCORE < $MIN_SCORE (out of $TOTAL)" >&2
+  fi
+  exit 1
+fi
