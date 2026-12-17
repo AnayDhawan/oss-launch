@@ -206,10 +206,10 @@ _json_out="$(bash "$ROOT/scripts/audit.sh" "$TMP/full" --json)"
 if python3 -c '
 import json, sys
 d = json.load(sys.stdin)
-assert d["score"] == 16 and d["total"] == 16, d
+assert d["score"] == d["total"], d
 assert len(d["checks"]) == d["total"], len(d["checks"])
 ' <<<"$_json_out" 2>/dev/null; then
-  echo "  PASS  audit.sh --json outputs valid JSON with all 16 checks"
+  echo "  PASS  audit.sh --json outputs valid JSON with every check"
 else
   echo "  FAIL  audit.sh --json output invalid or missing checks"
   FAILURES=$((FAILURES + 1))

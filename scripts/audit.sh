@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # OSS Audit Script: checks what standard OSS files are missing.
 # Usage: bash scripts/audit.sh [--json] [--min-score N] [REPO_PATH]   (defaults to current directory)
+# --min-score N exits 1 when fewer than N checks pass. N is a count out of the total, not a percent.
 # Resolves its own templates dir, so it runs from a clone or the installed skill.
 
 set -euo pipefail
@@ -50,7 +51,7 @@ done
 REPO="${REPO:-.}"
 if [ ! -d "$REPO" ]; then
   echo "audit.sh: repo path not found: $REPO" >&2
-  echo "Usage: bash scripts/audit.sh [--json] [--min-score N] [REPO_PATH]   (defaults to current directory)" >&2
+  echo "Usage: bash scripts/audit.sh [--json] [--min-score N] [REPO_PATH]   (defaults to current directory; N = passed checks, out of the total)" >&2
   exit 2
 fi
 
@@ -388,7 +389,7 @@ else
 fi
 
 if [ -n "$MIN_SCORE" ] && [ "$SCORE" -lt "$MIN_SCORE" ]; then
-  if [ "$JSON_MODE" != "true" ]; then
+  if [ "$JSON_MODE" -eq 0 ]; then
     echo "score $SCORE < $MIN_SCORE (out of $TOTAL)" >&2
   fi
   exit 1
