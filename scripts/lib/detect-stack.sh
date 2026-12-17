@@ -16,9 +16,9 @@ detect_stacks() {
   [ -f "$dir/build.sbt" ] && stacks+=("scala")
   if _is_kotlin_project "$dir"; then stacks+=("kotlin"); fi
   if [ -f "$dir/pom.xml" ] || [ -f "$dir/build.gradle" ] || [ -f "$dir/build.gradle.kts" ]; then
-    # Only add java if kotlin wasn't already matched for the same Gradle project
+    # Only add java if kotlin or scala wasn't already matched for the same project
     case " ${stacks[*]:-} " in
-      *" kotlin "*) ;;
+      *" kotlin "*|*" scala "*) ;;
       *) stacks+=("java") ;;
     esac
   fi
@@ -48,33 +48,33 @@ _stack_has_lockfile() {
 }
 
 _stack_source_count() {
-  local dir="$1" stack="$2" pat=""
+  local dir="$1" stack="$2"
+  local args=()
   case "$stack" in
-    node)   pat='*.js -o -name *.ts -o -name *.jsx -o -name *.tsx -o -name *.mjs -o -name *.cjs' ;;
-    deno)   pat='*.ts -o -name *.tsx -o -name *.js -o -name *.mjs' ;;
-    python) pat='*.py' ;;
-    rust)   pat='*.rs' ;;
-    go)     pat='*.go' ;;
-    php)    pat='*.php' ;;
-    dotnet) pat='*.cs -o -name *.fs -o -name *.vb' ;;
-    ruby)   pat='*.rb' ;;
-    scala)  pat='*.scala' ;;
-    kotlin) pat='*.kt -o -name *.kts' ;;
-    java)   pat='*.java' ;;
-    swift)  pat='*.swift' ;;
+    node)   args=(-name '*.js' -o -name '*.ts' -o -name '*.jsx' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.cjs') ;;
+    deno)   args=(-name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.mjs') ;;
+    python) args=(-name '*.py') ;;
+    rust)   args=(-name '*.rs') ;;
+    go)     args=(-name '*.go') ;;
+    php)    args=(-name '*.php') ;;
+    dotnet) args=(-name '*.cs' -o -name '*.fs' -o -name '*.vb') ;;
+    ruby)   args=(-name '*.rb') ;;
+    scala)  args=(-name '*.scala') ;;
+    kotlin) args=(-name '*.kt' -o -name '*.kts') ;;
+    java)   args=(-name '*.java') ;;
+    swift)  args=(-name '*.swift') ;;
     *)      echo 0; return ;;
   esac
-  # shellcheck disable=SC2086
   find "$dir" -maxdepth 4 \
     \( -name .git -o -name node_modules -o -name vendor -o -name target -o -name dist -o -name build -o -name .venv -o -name venv \) -prune \
-    -o -type f \( -name $pat \) -print 2>/dev/null | wc -l | tr -d ' '
+    -o -type f \( "${args[@]}" \) -print 2>/dev/null | wc -l | tr -d ' '
 }
 
 # detect_stack <dir> -> prints primary stack name on stdout.
-# When multiple stacks are present, prefers a stack with a lockfile, then the one
-# with more source files, falling back to detection order on ties.
+# When multiple stacks are present, ranks by source-file count first, using
+# lockfile presence to break ties, then detection order.
 detect_stack() {
-  local dir="$1" all
+  local dir="$1" all stacks
   all="$(detect_stacks "$dir")"
   read -r -a stacks <<< "$all"
   if [ "${#stacks[@]}" -eq 1 ]; then
@@ -86,7 +86,7 @@ detect_stack() {
   for s in "${stacks[@]}"; do
     if _stack_has_lockfile "$dir" "$s"; then lock=1; else lock=0; fi
     count="$(_stack_source_count "$dir" "$s")"
-    if [ "$lock" -gt "$best_lock" ] || { [ "$lock" -eq "$best_lock" ] && [ "$count" -gt "$best_count" ]; }; then
+    if [ "$count" -gt "$best_count" ] || { [ "$count" -eq "$best_count" ] && [ "$lock" -gt "$best_lock" ]; }; then
       best="$s"
       best_lock="$lock"
       best_count="$count"

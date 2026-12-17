@@ -471,6 +471,14 @@ printf '{"name": "docs-tooling"}\n' > "$TMP/polyglot-py-node/package.json"
 assert_detect "polyglot detects all stacks" detect_stacks "$TMP/polyglot-py-node" "node python"
 assert_detect "polyglot primary by source count" detect_stack "$TMP/polyglot-py-node" "python"
 
+# Polyglot with package-lock.json present: source-file count still beats lockfile
+mkdir -p "$TMP/polyglot-py-lock"
+printf 'flask\n' > "$TMP/polyglot-py-lock/requirements.txt"
+for _i in 1 2 3 4 5; do printf 'print(%s)\n' "$_i" > "$TMP/polyglot-py-lock/m$_i.py"; done
+printf '{"name": "docs-tooling"}\n' > "$TMP/polyglot-py-lock/package.json"
+printf '{"lockfileVersion": 3}\n' > "$TMP/polyglot-py-lock/package-lock.json"
+assert_detect "polyglot source count beats package-lock.json" detect_stack "$TMP/polyglot-py-lock" "python"
+
 # --- site detection: scripts/lib/detect-site.sh ----------------------------------------
 echo ""
 echo "── detect-site.sh detection ──"
