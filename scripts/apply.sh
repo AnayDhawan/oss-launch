@@ -94,13 +94,15 @@ DEFAULT_BRANCH="$(git -C "$DIR" symbolic-ref --short refs/remotes/origin/HEAD 2>
 [ -z "$DEFAULT_BRANCH" ] && DEFAULT_BRANCH="main"
 
 VERSION=""
+# Each lookup ends in `|| true`: a manifest with no version line (common at a monorepo
+# root) makes grep exit 1, and under `set -euo pipefail` that would kill the script.
 if [ -f "$DIR/package.json" ]; then
-  VERSION="$(grep -m1 '"version"' "$DIR/package.json" | sed -E 's/.*"version"\s*:\s*"([^"]+)".*/\1/')"
+  VERSION="$(grep -m1 '"version"' "$DIR/package.json" | sed -E 's/.*"version"\s*:\s*"([^"]+)".*/\1/' || true)"
 elif [ -f "$DIR/pyproject.toml" ]; then
   # same regex release.sh's get_current_version() uses for the python case
-  VERSION="$(grep '^version' "$DIR/pyproject.toml" | head -1 | sed 's/.*= *"\(.*\)"/\1/')"
+  VERSION="$(grep '^version' "$DIR/pyproject.toml" | head -1 | sed 's/.*= *"\(.*\)"/\1/' || true)"
 elif [ -f "$DIR/Cargo.toml" ]; then
-  VERSION="$(grep -m1 '^version' "$DIR/Cargo.toml" | sed -E 's/version\s*=\s*"([^"]+)"/\1/')"
+  VERSION="$(grep -m1 '^version' "$DIR/Cargo.toml" | sed -E 's/version\s*=\s*"([^"]+)"/\1/' || true)"
 fi
 [ -z "$VERSION" ] && VERSION="$(git -C "$DIR" describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || true)"
 [ -z "$VERSION" ] && VERSION="0.1.0"

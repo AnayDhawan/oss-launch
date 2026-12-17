@@ -546,6 +546,11 @@ smoke_stack swift   Package.swift    '// swift-tools-version:5.9'
 smoke_stack kotlin  build.gradle.kts 'plugins { kotlin("jvm") version "1.9.0" }'
 smoke_stack scala   build.sbt        'name := "smoke"'
 smoke_stack generic ""               ""
+# Manifests with no version line (monorepo roots, workspace-only Cargo.toml) must fall
+# back to the tag or 0.1.0 instead of crashing apply.sh under pipefail.
+smoke_stack node-noversion   package.json   '{"name":"smoke","private":true,"workspaces":["packages/*"]}'
+smoke_stack python-noversion pyproject.toml $'[project]\nname = "smoke"\ndynamic = ["version"]'
+smoke_stack rust-noversion   Cargo.toml     $'[workspace]\nmembers = ["crates/*"]'
 
 # Unsupported licenses must fail before any output is written rather than silently
 # generating Apache-2.0 text alongside contradictory metadata.
