@@ -238,6 +238,13 @@ if [ ${#WORKSPACE_DIRS[@]} -gt 0 ] && [ -f "$STAGE/.github/dependabot.yml" ]; th
   {
     echo "version: 2"
     echo "updates:"
+    cat <<EOF
+  - package-ecosystem: "$ECOSYSTEM"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+EOF
     for _ws in "${WORKSPACE_DIRS[@]}"; do
       cat <<EOF
   - package-ecosystem: "$ECOSYSTEM"
@@ -377,9 +384,14 @@ fi
 if [ -n "$MONOREPO" ]; then
   echo "Workspace detected ($MONOREPO). The generated CONTRIBUTING.md install and test"
   echo "commands target the repo root; a workspace usually needs a package filter"
-  echo "(e.g. a --filter/-w flag, or running from the package dir). Review them, and"
-  echo "consider a per-package 'directory:' entry in .github/dependabot.yml -- the"
-  echo "generated config only watches '/'."
+  if [ ${#WORKSPACE_DIRS[@]} -gt 0 ]; then
+    echo "(e.g. a --filter/-w flag, or running from the package dir). Review them; per-package"
+    echo "entries were added to .github/dependabot.yml and .github/workflows/ci.yml."
+  else
+    echo "(e.g. a --filter/-w flag, or running from the package dir). Review them, and"
+    echo "consider a per-package 'directory:' entry in .github/dependabot.yml -- the"
+    echo "generated config only watches '/'."
+  fi
 fi
 if [ -n "$DOCKER" ]; then
   echo "Docker detected. The generated CI workflow does not build the image."

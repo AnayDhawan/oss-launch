@@ -98,7 +98,8 @@ detect_workspace_dirs() {
   done < <(
     find "$dir" -mindepth 2 -maxdepth 3 -name "$marker" \
       -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/target/*' \
-      -not -path '*/dist/*' -not -path '*/build/*' 2>/dev/null | sort
+      -not -path '*/dist/*' -not -path '*/build/*' \
+      -not -path '*/docs/*' -not -path '*/examples/*' -not -path '*/fixtures/*' 2>/dev/null | sort
   )
 }
 

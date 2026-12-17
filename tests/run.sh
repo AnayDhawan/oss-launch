@@ -602,31 +602,43 @@ if invalid_output="$(bash "$ROOT/scripts/apply.sh" "$INVALID_LICENSE_DIR" --conf
   FAILURES=$((FAILURES + 1))
 elif grep -Fq "Supported values: MIT, Apache-2.0, BSD-3-Clause, MPL-2.0, GPL-3.0" <<<"$invalid_output" && [ ! -e "$INVALID_LICENSE_DIR/LICENSE" ]; then
   echo "  PASS  unsupported license is rejected before writing"
+else
+  echo "  FAIL  unsupported license error was incomplete"
+  FAILURES=$((FAILURES + 1))
+fi
 
 # Monorepo workspace config (#76): npm, pnpm, cargo get per-package dependabot + CI matrix
 for _mono in npm pnpm cargo; do
   _mdir="$TMP/mono-$_mono"
-  mkdir -p "$_mdir/packages/alpha" "$_mdir/packages/beta"
+  mkdir -p "$_mdir/packages/alpha" "$_mdir/packages/beta" "$_mdir/docs"
   if [ "$_mono" = "cargo" ]; then
     printf '[workspace]\nmembers = ["packages/*"]\n' > "$_mdir/Cargo.toml"
     printf '[package]\nname = "alpha"\nversion = "0.1.0"\n' > "$_mdir/packages/alpha/Cargo.toml"
     printf '[package]\nname = "beta"\nversion = "0.1.0"\n' > "$_mdir/packages/beta/Cargo.toml"
+    printf '[package]\nname = "docs-sample"\nversion = "0.1.0"\n' > "$_mdir/docs/Cargo.toml"
   else
     printf '{"name":"root","private":true,"workspaces":["packages/*"]}\n' > "$_mdir/package.json"
     if [ "$_mono" = "pnpm" ]; then printf 'packages:\n  - "packages/*"\n' > "$_mdir/pnpm-workspace.yaml"; fi
     printf '{"name":"alpha"}\n' > "$_mdir/packages/alpha/package.json"
     printf '{"name":"beta"}\n' > "$_mdir/packages/beta/package.json"
+    printf '{"name":"docs-sample"}\n' > "$_mdir/docs/package.json"
   fi
-  OWNER=o REPO=r AUTHOR=a YEAR=2026 bash "$ROOT/scripts/apply.sh" "$_mdir" --config "$SMOKE_CONFIG" >/dev/null
-  grep -q 'directory: "/packages/alpha"' "$_mdir/.github/dependabot.yml" || { echo "  FAIL  $_mono dependabot missing alpha"; exit 1; }
-  grep -q 'directory: "/packages/beta"' "$_mdir/.github/dependabot.yml" || { echo "  FAIL  $_mono dependabot missing beta"; exit 1; }
-  grep -q 'package: \["packages/alpha", "packages/beta"\]' "$_mdir/.github/workflows/ci.yml" || { echo "  FAIL  $_mono ci.yml missing matrix"; exit 1; }
-  echo "  PASS  $_mono monorepo generates per-package dependabot and CI matrix"
+  if ! OWNER=o REPO=r AUTHOR=a YEAR=2026 bash "$ROOT/scripts/apply.sh" "$_mdir" --config "$SMOKE_CONFIG" >/dev/null 2>&1; then
+    echo "  FAIL  $_mono monorepo: apply.sh exited non-zero"
+    FAILURES=$((FAILURES + 1))
+    continue
+  fi
+  if grep -q 'directory: "/"' "$_mdir/.github/dependabot.yml" \
+    && grep -q 'directory: "/packages/alpha"' "$_mdir/.github/dependabot.yml" \
+    && grep -q 'directory: "/packages/beta"' "$_mdir/.github/dependabot.yml" \
+    && ! grep -q 'directory: "/docs"' "$_mdir/.github/dependabot.yml" \
+    && grep -q 'package: \["packages/alpha", "packages/beta"\]' "$_mdir/.github/workflows/ci.yml"; then
+    echo "  PASS  $_mono monorepo generates per-package dependabot and CI matrix"
+  else
+    echo "  FAIL  $_mono monorepo dependabot or CI matrix mismatch"
+    FAILURES=$((FAILURES + 1))
+  fi
 done
-else
-  echo "  FAIL  unsupported license error was incomplete"
-  FAILURES=$((FAILURES + 1))
-fi
 
 # Each supported SPDX id writes its own license text, with year and author filled in
 # where the text has a copyright line (MPL-2.0 and GPL-3.0 do not).
