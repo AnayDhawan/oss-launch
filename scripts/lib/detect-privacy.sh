@@ -96,18 +96,11 @@ find_privacy_notice() {
     return
   fi
 
-  # Page/route-based privacy notices only apply to site frameworks.
-  local site_fw=""
-  if declare -F detect_site_framework >/dev/null 2>&1; then
-    site_fw="$(detect_site_framework "$dir")"
-  fi
-  [ -n "$site_fw" ] || return 0
-
   local sub found
   for sub in pages app src/pages src/app routes src/routes content docs; do
     [ -d "$dir/$sub" ] || continue
     found="$(find "$dir/$sub" -maxdepth 3 -type f \
-      \( -name 'privacy.html' -o -name 'privacy.mdx' -o -name 'privacy.tsx' -o -name 'privacy.jsx' -o -name 'privacy.astro' -o -path '*/privacy/index.*' \) \
+      \( -name 'privacy.md' -o -name 'privacy.html' -o -name 'privacy.mdx' -o -name 'privacy.tsx' -o -name 'privacy.jsx' -o -name 'privacy.astro' -o -path '*/privacy/index.*' -o -path '*/privacy/page.*' -o -path '*/privacy/+page.*' \) \
       2>/dev/null | head -1)"
     if [ -n "$found" ]; then
       echo "${found#"$dir"/}"
