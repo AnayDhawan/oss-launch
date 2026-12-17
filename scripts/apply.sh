@@ -233,6 +233,44 @@ write ".github/ISSUE_TEMPLATE/bug_report.yml" "$TPL/.github/ISSUE_TEMPLATE/bug_r
 write ".github/ISSUE_TEMPLATE/feature_request.yml" "$TPL/.github/ISSUE_TEMPLATE/feature_request.yml"
 write ".github/PULL_REQUEST_TEMPLATE.md" "$TPL/.github/PULL_REQUEST_TEMPLATE.md"
 write ".github/dependabot.yml" "$TPL/.github/dependabot.yml"
+WORKSPACE_DIRS=()
+if [ "$MONOREPO" = "npm" ] || [ "$MONOREPO" = "pnpm" ] || [ "$MONOREPO" = "cargo" ]; then
+  while IFS= read -r _ws; do
+    [ -n "$_ws" ] && WORKSPACE_DIRS+=("$_ws")
+  done < <(detect_workspace_dirs "$DIR" "$MONOREPO")
+fi
+if [ ${#WORKSPACE_DIRS[@]} -gt 0 ] && [ -f "$STAGE/.github/dependabot.yml" ]; then
+  {
+    echo "version: 2"
+    echo "updates:"
+    cat <<EOF
+  - package-ecosystem: "$ECOSYSTEM"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+EOF
+    for _ws in "${WORKSPACE_DIRS[@]}"; do
+      cat <<EOF
+  - package-ecosystem: "$ECOSYSTEM"
+    directory: "/$_ws"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+EOF
+    done
+    cat <<'EOF'
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+EOF
+  } > "$STAGE/.github/dependabot.yml"
+fi
 if [ -n "$DOCKER" ] && [ ! -e "$DIR/.github/dependabot.yml" ]; then
   cat >> "$STAGE/.github/dependabot.yml" <<'EOF'
   - package-ecosystem: "docker"
@@ -248,6 +286,27 @@ if [ "$STACK" = "generic" ]; then
   MANUAL+=("No CI workflow written -- detected stack is generic (no build/test command known). Once there's something to run, copy $TPL/.github/workflows/generic-ci.yml and fill in a real test step, or re-run apply.sh after adding a manifest apply.sh recognizes.")
 else
   write ".github/workflows/ci.yml" "$TPL/$(stack_ci_file "$STACK")"
+  if [ ${#WORKSPACE_DIRS[@]} -gt 0 ] && [ -f "$STAGE/.github/workflows/ci.yml" ]; then
+    _matrix_items=""
+    for _ws in "${WORKSPACE_DIRS[@]}"; do
+      _matrix_items="${_matrix_items:+$_matrix_items, }\"$_ws\""
+    done
+    awk -v items="$_matrix_items" '
+      /^    runs-on:/ && !done {
+        print
+        print "    strategy:"
+        print "      matrix:"
+        print "        package: [" items "]"
+        print "    defaults:"
+        print "      run:"
+        print "        working-directory: ${{ matrix.package }}"
+        done = 1
+        next
+      }
+      { print }
+    ' "$STAGE/.github/workflows/ci.yml" > "$STAGE/.github/workflows/ci.yml.tmp" \
+      && mv "$STAGE/.github/workflows/ci.yml.tmp" "$STAGE/.github/workflows/ci.yml"
+  fi
 fi
 
 # Triage automation. Unconditional, unlike the opt-in workflows below: path-based
@@ -337,9 +396,14 @@ fi
 if [ -n "$MONOREPO" ]; then
   echo "Workspace detected ($MONOREPO). The generated CONTRIBUTING.md install and test"
   echo "commands target the repo root; a workspace usually needs a package filter"
-  echo "(e.g. a --filter/-w flag, or running from the package dir). Review them, and"
-  echo "consider a per-package 'directory:' entry in .github/dependabot.yml -- the"
-  echo "generated config only watches '/'."
+  if [ ${#WORKSPACE_DIRS[@]} -gt 0 ]; then
+    echo "(e.g. a --filter/-w flag, or running from the package dir). Review them; per-package"
+    echo "entries were added to .github/dependabot.yml and .github/workflows/ci.yml."
+  else
+    echo "(e.g. a --filter/-w flag, or running from the package dir). Review them, and"
+    echo "consider a per-package 'directory:' entry in .github/dependabot.yml -- the"
+    echo "generated config only watches '/'."
+  fi
 fi
 if [ -n "$DOCKER" ]; then
   echo "Docker detected. The generated CI workflow does not build the image."

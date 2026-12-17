@@ -153,6 +153,26 @@ _js_workspace_flavour() {  # internal: npm vs yarn for a package.json "workspace
   fi
 }
 
+# detect_workspace_dirs <dir> <monorepo> -> prints relative package directories (one per line)
+detect_workspace_dirs() {
+  local dir="$1" mono="$2" marker="" f rel
+  case "$mono" in
+    npm|pnpm|yarn) marker="package.json" ;;
+    cargo)         marker="Cargo.toml" ;;
+    *)             return ;;
+  esac
+  while IFS= read -r f; do
+    rel="${f#"$dir"/}"
+    rel="${rel%/"$marker"}"
+    [ -n "$rel" ] && [ "$rel" != "$marker" ] && printf '%s\n' "$rel"
+  done < <(
+    find "$dir" -mindepth 2 -maxdepth 3 -name "$marker" \
+      -not -path "$dir/.git/*" -not -path "$dir/node_modules/*" -not -path "$dir/target/*" \
+      -not -path "$dir/dist/*" -not -path "$dir/build/*" \
+      -not -path "$dir/docs/*" -not -path "$dir/examples/*" -not -path "$dir/fixtures/*" 2>/dev/null | sort
+  )
+}
+
 detect_docker() {  # detect_docker <dir> -> prints "true" when containerised, else nothing
   local dir="$1"
   if [ -f "$dir/Dockerfile" ] || [ -f "$dir/docker-compose.yml" ] \
