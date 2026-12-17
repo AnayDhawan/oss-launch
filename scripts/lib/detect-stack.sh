@@ -97,9 +97,9 @@ detect_workspace_dirs() {
     [ -n "$rel" ] && [ "$rel" != "$marker" ] && printf '%s\n' "$rel"
   done < <(
     find "$dir" -mindepth 2 -maxdepth 3 -name "$marker" \
-      -not -path '*/.git/*' -not -path '*/node_modules/*' -not -path '*/target/*' \
-      -not -path '*/dist/*' -not -path '*/build/*' \
-      -not -path '*/docs/*' -not -path '*/examples/*' -not -path '*/fixtures/*' 2>/dev/null | sort
+      -not -path "$dir/.git/*" -not -path "$dir/node_modules/*" -not -path "$dir/target/*" \
+      -not -path "$dir/dist/*" -not -path "$dir/build/*" \
+      -not -path "$dir/docs/*" -not -path "$dir/examples/*" -not -path "$dir/fixtures/*" 2>/dev/null | sort
   )
 }
 

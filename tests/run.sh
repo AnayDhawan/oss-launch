@@ -628,7 +628,7 @@ for _mono in npm pnpm cargo; do
     FAILURES=$((FAILURES + 1))
     continue
   fi
-  if grep -q 'directory: "/"' "$_mdir/.github/dependabot.yml" \
+  if [ "$(grep -c 'directory: "/"' "$_mdir/.github/dependabot.yml")" -ge 2 ] \
     && grep -q 'directory: "/packages/alpha"' "$_mdir/.github/dependabot.yml" \
     && grep -q 'directory: "/packages/beta"' "$_mdir/.github/dependabot.yml" \
     && ! grep -q 'directory: "/docs"' "$_mdir/.github/dependabot.yml" \
