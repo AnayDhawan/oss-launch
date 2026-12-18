@@ -97,7 +97,8 @@ All four default to no. Details + tradeoffs: `references/ci-cd.md`.
   human-initiated step (`references/github-metadata.md`, `references/release.md`,
   `references/launch-playbook.md`).
 - **Stack coverage is templated, not exhaustive.** CI + `.gitignore` templates cover
-  Node/Python/Rust/Go/PHP/.NET/Ruby/Java/Swift; an unlisted stack needs a manual template add
+  Node/Deno/Python/Rust/Go/PHP/.NET/Ruby/Java/Kotlin/Scala/Swift/Dart/Flutter/Elixir/C++ (CMake); an
+  unlisted stack needs a manual template add
   (see `CONTRIBUTING.md`).
 - **Doesn't audit code quality or security** - only the presence/shape of OSS governance
   files (license, contributing, security policy, CI). It is not a substitute for an actual

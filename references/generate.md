@@ -28,7 +28,7 @@ features, usage examples), it is not a mechanical find/replace. Its tokens below
 | `{{SECURITY_EMAIL}}` | asked once as "security/conduct contact", or "GitHub Security Advisory" |
 | `{{CONTACT_EMAIL}}` | same value as `{{SECURITY_EMAIL}}` unless the user gives a separate one |
 | `{{TAGLINE}}` | asked, or first sentence of existing README / manifest description |
-| `{{STACK}}` | detected (Node, Python, Rust, PHP, .NET, Ruby, Java, Swift, ...) |
+| `{{STACK}}` | detected (Node, Python, Rust, PHP, .NET, Ruby, Java, Swift, Dart, Elixir, C++, ...) |
 | `{{VERSION}}` | manifest version field, or latest git tag, or `0.1.0` if neither exists |
 | `{{CURRENT_MAJOR}}` | major version number from `{{VERSION}}`, for SECURITY.md's supported-versions table |
 | `{{ECOSYSTEM}}` | dependabot `package-ecosystem` value (`npm`, `pip`, `cargo`, ...), from detected stack |

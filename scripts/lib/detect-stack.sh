@@ -23,8 +23,16 @@ detect_stacks() {
     esac
   fi
   [ -f "$dir/Package.swift" ] && stacks+=("swift")
-  [ -f "$dir/pubspec.yaml" ] && stacks+=("dart")
-  [ -f "$dir/CMakeLists.txt" ] && stacks+=("cmake")
+  if [ -f "$dir/pubspec.yaml" ]; then
+    # A Flutter app or package declares the Flutter SDK in pubspec.yaml; plain Dart does not.
+    if grep -qE '^[[:space:]]*sdk:[[:space:]]*flutter|^flutter:' "$dir/pubspec.yaml" 2>/dev/null; then
+      stacks+=("flutter")
+    else
+      stacks+=("dart")
+    fi
+  fi
+  [ -f "$dir/mix.exs" ] && stacks+=("elixir")
+  [ -f "$dir/CMakeLists.txt" ] && stacks+=("cpp")
 
   if [ "${#stacks[@]}" -eq 0 ]; then
     echo "generic"
@@ -44,6 +52,8 @@ _stack_has_lockfile() {
     php)    [ -f "$dir/composer.lock" ] ;;
     ruby)   [ -f "$dir/Gemfile.lock" ] ;;
     swift)  [ -f "$dir/Package.resolved" ] ;;
+    dart|flutter) [ -f "$dir/pubspec.lock" ] ;;
+    elixir) [ -f "$dir/mix.lock" ] ;;
     java|kotlin) [ -f "$dir/gradle.lockfile" ] ;;
     *)      return 1 ;;
   esac
@@ -65,6 +75,9 @@ _stack_source_count() {
     kotlin) args=(-name '*.kt' -o -name '*.kts') ;;
     java)   args=(-name '*.java') ;;
     swift)  args=(-name '*.swift') ;;
+    dart|flutter) args=(-name '*.dart') ;;
+    elixir) args=(-name '*.ex' -o -name '*.exs') ;;
+    cpp)    args=(-name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' -o -name '*.h' -o -name '*.hpp') ;;
     *)      echo 0; return ;;
   esac
   find "$dir" -maxdepth 4 \
@@ -206,6 +219,8 @@ stack_ecosystem() {
     node) echo "npm" ;; python) echo "pip" ;; rust) echo "cargo" ;; go) echo "gomod" ;;
     php) echo "composer" ;; dotnet) echo "nuget" ;; ruby) echo "bundler" ;;
     java) echo "maven" ;; swift) echo "swift" ;;
+    dart|flutter) echo "pub" ;; elixir) echo "mix" ;;
+    # Dependabot has no CMake ecosystem, so cpp keeps the github-actions fallback below.
     # scala is detected via build.sbt, and Dependabot has no sbt ecosystem, so it falls
     # back to github-actions rather than claiming a maven/gradle setup it does not have.
     kotlin) echo "gradle" ;;
@@ -228,6 +243,8 @@ stack_install_cmd() {  # stack_install_cmd <stack> [dir]
       esac
       ;;
     swift) echo "swift build" ;;
+    dart) echo "dart pub get" ;; flutter) echo "flutter pub get" ;;
+    elixir) echo "mix deps.get" ;; cpp) echo "cmake -S . -B build && cmake --build build" ;;
     kotlin) echo "./gradlew build -x test" ;; scala) echo "sbt compile" ;;
     *) echo "(no install step needed)" ;;
   esac
@@ -248,6 +265,8 @@ stack_dev_cmd() {  # stack_dev_cmd <stack> [dir]
       esac
       ;;
     swift) echo "swift run" ;;
+    dart) echo "dart run" ;; flutter) echo "flutter run" ;;
+    elixir) echo "iex -S mix" ;; cpp) echo "(run the binary cmake built under build/)" ;;
     kotlin) echo "./gradlew run" ;; scala) echo "sbt run" ;;
     *) echo "(no dev server for this project type)" ;;
   esac
@@ -265,7 +284,9 @@ stack_verify_cmd() {  # stack_verify_cmd <stack> [dir]
         *)      echo "mvn verify   # or: ./gradlew test, if this project builds with Gradle" ;;
       esac
       ;;
-    swift) echo "swift test" ;; dart) echo "dart test" ;; flutter) echo "flutter test" ;; elixir) echo "mix test" ;; cpp) echo "ctest --test-dir build --output-on-failure" ;;
+    swift) echo "swift test" ;;
+    dart) echo "dart test" ;; flutter) echo "flutter test" ;;
+    elixir) echo "mix test" ;; cpp) echo "ctest --test-dir build --output-on-failure" ;;
     kotlin) echo "./gradlew test" ;; scala) echo "sbt test" ;;
     *) echo "(add your test command here)" ;;
   esac
@@ -277,7 +298,9 @@ stack_test_cmd() {  # short form for the PR-template checklist ({{TEST_COMMAND}}
     go) echo "go test ./..." ;; php) echo "composer test" ;; dotnet) echo "dotnet test" ;;
     ruby) echo "bundle exec rspec" ;;
     java) if [ "$(_java_build_tool "${2:-}")" = "gradle" ]; then echo "./gradlew test"; else echo "mvn verify"; fi ;;
-    swift) echo "swift test" ;; dart) echo "dart test" ;; flutter) echo "flutter test" ;; elixir) echo "mix test" ;; cpp) echo "ctest --test-dir build --output-on-failure" ;;
+    swift) echo "swift test" ;;
+    dart) echo "dart test" ;; flutter) echo "flutter test" ;;
+    elixir) echo "mix test" ;; cpp) echo "ctest --test-dir build --output-on-failure" ;;
     kotlin) echo "./gradlew test" ;; scala) echo "sbt test" ;;
     *) echo "your test command" ;;
   esac
@@ -289,7 +312,8 @@ stack_gitignore_file() {  # relative to templates/
     rust) echo "gitignore/rust.gitignore" ;; go) echo "gitignore/go.gitignore" ;;
     php) echo "gitignore/php.gitignore" ;; dotnet) echo "gitignore/dotnet.gitignore" ;;
     ruby) echo "gitignore/ruby.gitignore" ;; java) echo "gitignore/java.gitignore" ;;
-    swift) echo "gitignore/swift.gitignore" ;; dart|flutter) echo "gitignore/dart.gitignore" ;; elixir) echo "gitignore/elixir.gitignore" ;; cpp) echo "gitignore/cpp.gitignore" ;;
+    swift) echo "gitignore/swift.gitignore" ;; dart|flutter) echo "gitignore/dart.gitignore" ;;
+    elixir) echo "gitignore/elixir.gitignore" ;; cpp) echo "gitignore/cpp.gitignore" ;;
     kotlin) echo "gitignore/kotlin.gitignore" ;; scala) echo "gitignore/scala.gitignore" ;;
     *) echo "gitignore/generic.gitignore" ;;
   esac
@@ -301,7 +325,9 @@ stack_ci_file() {  # relative to templates/
     rust) echo ".github/workflows/rust-ci.yml" ;; go) echo ".github/workflows/go-ci.yml" ;;
     php) echo ".github/workflows/php-ci.yml" ;; dotnet) echo ".github/workflows/dotnet-ci.yml" ;;
     ruby) echo ".github/workflows/ruby-ci.yml" ;; java) echo ".github/workflows/java-ci.yml" ;;
-    swift) echo ".github/workflows/swift-ci.yml" ;; dart) echo ".github/workflows/dart-ci.yml" ;; flutter) echo ".github/workflows/flutter-ci.yml" ;; elixir) echo ".github/workflows/elixir-ci.yml" ;; cpp) echo ".github/workflows/cpp-ci.yml" ;;
+    swift) echo ".github/workflows/swift-ci.yml" ;;
+    dart) echo ".github/workflows/dart-ci.yml" ;; flutter) echo ".github/workflows/flutter-ci.yml" ;;
+    elixir) echo ".github/workflows/elixir-ci.yml" ;; cpp) echo ".github/workflows/cpp-ci.yml" ;;
     kotlin) echo ".github/workflows/kotlin-ci.yml" ;; scala) echo ".github/workflows/scala-ci.yml" ;;
     *) echo ".github/workflows/generic-ci.yml" ;;
   esac

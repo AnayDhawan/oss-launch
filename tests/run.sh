@@ -503,6 +503,10 @@ assert_detect() {  # assert_detect <label> <function> <fixture-dir> <expected>
 assert_detect "kotlin project"      detect_stack    "$FIXTURES/kotlin-project"      "kotlin"
 assert_detect "scala project"       detect_stack    "$FIXTURES/scala-project"       "scala"
 assert_detect "deno project"        detect_stack    "$FIXTURES/deno-project"        "deno"
+assert_detect "dart project"        detect_stack    "$FIXTURES/dart-project"        "dart"
+assert_detect "flutter project"     detect_stack    "$FIXTURES/flutter-project"     "flutter"
+assert_detect "elixir project"      detect_stack    "$FIXTURES/elixir-project"      "elixir"
+assert_detect "cmake project"       detect_stack    "$FIXTURES/cmake-project"       "cpp"
 assert_detect "node beats deno config" detect_stack "$FIXTURES/node-with-deno-config" "node"
 # Regression guard for the kotlin branch: plain Gradle with no Kotlin evidence must
 # still resolve to java, or every Gradle repo gets misclassified.
@@ -624,6 +628,10 @@ smoke_stack java    pom.xml          '<project></project>'
 smoke_stack swift   Package.swift    '// swift-tools-version:5.9'
 smoke_stack kotlin  build.gradle.kts 'plugins { kotlin("jvm") version "1.9.0" }'
 smoke_stack scala   build.sbt        'name := "smoke"'
+smoke_stack dart    pubspec.yaml     $'name: smoke\nenvironment:\n  sdk: ^3.5.0'
+smoke_stack flutter pubspec.yaml     $'name: smoke\ndependencies:\n  flutter:\n    sdk: flutter\nflutter:\n  uses-material-design: true'
+smoke_stack elixir  mix.exs          $'defmodule Smoke.MixProject do\n  use Mix.Project\nend'
+smoke_stack cpp     CMakeLists.txt   'cmake_minimum_required(VERSION 3.20)'
 smoke_stack generic ""               ""
 # Manifests with no version line (monorepo roots, workspace-only Cargo.toml) must fall
 # back to the tag or 0.1.0 instead of crashing apply.sh under pipefail.

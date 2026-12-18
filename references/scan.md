@@ -17,6 +17,10 @@ would leak, before writing a single file.
 | `build.gradle.kts` / `build.gradle` declaring a kotlin plugin, or `.kt` sources | Kotlin | `./gradlew build`, `./gradlew test` |
 | `pom.xml` (Maven) / `build.gradle` or `build.gradle.kts` (Gradle) | Java | `mvn verify`, `./gradlew build` |
 | `Package.swift` | Swift | `swift build`, `swift test` |
+| `pubspec.yaml` declaring the Flutter SDK | Flutter | `flutter pub get`, `flutter test` |
+| `pubspec.yaml` | Dart | `dart pub get`, `dart test` |
+| `mix.exs` | Elixir | `mix deps.get`, `mix test` |
+| `CMakeLists.txt` | C/C++ (CMake) | `cmake -S . -B build`, `ctest --test-dir build` |
 | none of the above | docs / data / skill | no build; lint markdown only |
 
 Order matters in two places. **Scala is tested before Java**, because an sbt project can

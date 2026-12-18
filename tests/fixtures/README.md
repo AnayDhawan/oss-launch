@@ -9,6 +9,10 @@ stays readable and its purpose stays obvious.
 | `kotlin-project/` | `build.gradle.kts` with a `kotlin("jvm")` plugin resolves to `kotlin`, not `java` |
 | `gradle-java-project/` | plain Gradle with no Kotlin evidence still resolves to `java` (the regression guard for the branch above) |
 | `scala-project/` | `build.sbt` resolves to `scala`, not `generic` |
+| `dart-project/` | a `pubspec.yaml` without the Flutter SDK resolves to `dart` |
+| `flutter-project/` | a `pubspec.yaml` declaring `sdk: flutter` resolves to `flutter`, not `dart` |
+| `elixir-project/` | `mix.exs` resolves to `elixir` |
+| `cmake-project/` | `CMakeLists.txt` resolves to `cpp` |
 | `pnpm-monorepo/` | `detect_monorepo` returns `pnpm`, while `detect_stack` still returns `node` |
 | `dockerized-node/` | `detect_docker` returns `true`, while `detect_stack` still returns `node` |
 
