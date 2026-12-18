@@ -633,6 +633,24 @@ smoke_stack flutter pubspec.yaml     $'name: smoke\ndependencies:\n  flutter:\n 
 smoke_stack elixir  mix.exs          $'defmodule Smoke.MixProject do\n  use Mix.Project\nend'
 smoke_stack cpp     CMakeLists.txt   'cmake_minimum_required(VERSION 3.20)'
 smoke_stack generic ""               ""
+# Stacks with no Dependabot ecosystem fall back to github-actions; the config must list it
+# once, because Dependabot rejects the same ecosystem and directory twice.
+for _s in scala cpp generic; do
+  _n="$(grep -c 'package-ecosystem: "github-actions"' "$TMP/smoke-$_s/.github/dependabot.yml" 2>/dev/null || true)"
+  if [ "$_n" = "1" ]; then
+    echo "  PASS  $_s: dependabot.yml lists github-actions once"
+  else
+    echo "  FAIL  $_s: dependabot.yml lists github-actions $_n times"
+    FAILURES=$((FAILURES + 1))
+  fi
+done
+if grep -q 'package-ecosystem: "npm"' "$TMP/smoke-node/.github/dependabot.yml" \
+  && [ "$(grep -c 'package-ecosystem: "github-actions"' "$TMP/smoke-node/.github/dependabot.yml")" = "1" ]; then
+  echo "  PASS  node: dependabot.yml keeps the npm entry"
+else
+  echo "  FAIL  node: dependabot.yml lost its npm entry"
+  FAILURES=$((FAILURES + 1))
+fi
 # Manifests with no version line (monorepo roots, workspace-only Cargo.toml) must fall
 # back to the tag or 0.1.0 instead of crashing apply.sh under pipefail.
 smoke_stack node-noversion   package.json   '{"name":"smoke","private":true,"workspaces":["packages/*"]}'

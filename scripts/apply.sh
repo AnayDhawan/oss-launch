@@ -233,6 +233,13 @@ write ".github/ISSUE_TEMPLATE/bug_report.yml" "$TPL/.github/ISSUE_TEMPLATE/bug_r
 write ".github/ISSUE_TEMPLATE/feature_request.yml" "$TPL/.github/ISSUE_TEMPLATE/feature_request.yml"
 write ".github/PULL_REQUEST_TEMPLATE.md" "$TPL/.github/PULL_REQUEST_TEMPLATE.md"
 write ".github/dependabot.yml" "$TPL/.github/dependabot.yml"
+# A stack Dependabot has no ecosystem for (generic, scala, cpp) falls back to github-actions,
+# which the template already lists once. Dependabot rejects a config with the same ecosystem
+# and directory twice, so drop the first (stack) entry and keep the github-actions one.
+if [ "$ECOSYSTEM" = "github-actions" ] && [ -f "$STAGE/.github/dependabot.yml" ]; then
+  awk '/^  - package-ecosystem:/ { n++ } n != 1' "$STAGE/.github/dependabot.yml" > "$STAGE/.github/dependabot.yml.tmp"
+  mv "$STAGE/.github/dependabot.yml.tmp" "$STAGE/.github/dependabot.yml"
+fi
 WORKSPACE_DIRS=()
 if [ "$MONOREPO" = "npm" ] || [ "$MONOREPO" = "pnpm" ] || [ "$MONOREPO" = "cargo" ]; then
   while IFS= read -r _ws; do
